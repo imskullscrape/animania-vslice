@@ -1,0 +1,42 @@
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.event.SongEvent;
+
+class AnimaniaScreenShakeEvent extends SongEvent
+{
+  public function new()
+  {
+    super('AnimaniaScreenShake');
+  }
+
+  override function getTitle():String
+  {
+    return 'Animania: Screen Shake';
+  }
+
+  function num(value:Dynamic, fallback:Float):Float
+  {
+    if (value == null) return fallback;
+    var parsed:Float = Std.parseFloat('' + value);
+    return Math.isNaN(parsed) ? fallback : parsed;
+  }
+
+  override function handleEvent(data):Void
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || state.isMinimalMode || data.value == null) return;
+    var value = data.value;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+
+    if (num(value.gameTime, 0) > 0) state.camGame.shake(num(value.gameIntensity, 0), num(value.gameTime, 0));
+    if (num(value.hudTime, 0) > 0) state.camHUD.shake(num(value.hudIntensity, 0), num(value.hudTime, 0));
+  }
+
+}

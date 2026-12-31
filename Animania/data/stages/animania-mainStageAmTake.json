@@ -1,0 +1,973 @@
+{
+ "version": "1.0.3",
+ "name": "Main Stage (AmTake)",
+ "cameraZoom": 0.58,
+ "directory": "shared",
+ "characters": {
+  "bf": {
+   "zIndex": 30,
+   "position": [
+    1220,
+    920
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  },
+  "dad": {
+   "zIndex": 20,
+   "position": [
+    250,
+    925
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  },
+  "gf": {
+   "zIndex": 10,
+   "position": [
+    725,
+    779
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  }
+ },
+ "props": [
+  {
+   "danceEvery": 0,
+   "zIndex": 1,
+   "position": [
+    -900,
+    -350
+   ],
+   "scale": [
+    1.1,
+    1.1
+   ],
+   "name": "stageWall",
+   "isPixel": false,
+   "scroll": [
+    0.975,
+    0.975
+   ],
+   "assetPath": "stages/mainStageAmTake/stagewall",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 2,
+   "position": [
+    -100,
+    -75
+   ],
+   "scale": [
+    1.1,
+    1.1
+   ],
+   "name": "posterDad",
+   "isPixel": false,
+   "scroll": [
+    0.975,
+    0.975
+   ],
+   "assetPath": "stages/mainStageAmTake/daddy poster",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 3,
+   "position": [
+    1100,
+    -75
+   ],
+   "scale": [
+    1.1,
+    1.1
+   ],
+   "name": "posterPlayer",
+   "isPixel": false,
+   "scroll": [
+    0.975,
+    0.975
+   ],
+   "assetPath": "stages/mainStageAmTake/bf poster",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 4,
+   "position": [
+    -1090,
+    700
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "stageFloor",
+   "isPixel": false,
+   "scroll": [
+    0.99,
+    0.99
+   ],
+   "assetPath": "stages/mainStageAmTake/stage floor",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 70,
+   "position": [
+    -500,
+    900
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "floorLightBged",
+   "isPixel": false,
+   "startingAnimation": "off",
+   "scroll": [
+    1.015,
+    1.015
+   ],
+   "assetPath": "stages/mainStageAmTake/down lights",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "floor light off",
+     "name": "off",
+     "looped": true,
+     "flipX": false
+    },
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "floor light0",
+     "name": "on",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 71,
+   "position": [
+    -447,
+    946
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "floorLights",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.015,
+    1.015
+   ],
+   "assetPath": "stages/mainStageAmTake/down lights",
+   "blend": "multiply",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "light rings floor",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 100,
+   "position": [
+    -790,
+    600
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "floorLightsBlendy",
+   "isPixel": false,
+   "alpha": 0.5,
+   "startingAnimation": "y",
+   "scroll": [
+    1.015,
+    1.015
+   ],
+   "assetPath": "stages/mainStageAmTake/down lights",
+   "blend": "add",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "down light",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 50,
+   "position": [
+    -760,
+    -310
+   ],
+   "scale": [
+    1.1,
+    1.1
+   ],
+   "name": "stageFrames",
+   "isPixel": false,
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/mainStageAmTake/stageframe",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 101,
+   "position": [
+    -1250,
+    -350
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bigCurtainLeft",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.15,
+    1.15
+   ],
+   "assetPath": "stages/mainStageAmTake/curtains",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "stagecurtain",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 102,
+   "position": [
+    1580,
+    -350
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bigCurtainRight",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.15,
+    1.15
+   ],
+   "assetPath": "stages/mainStageAmTake/curtains",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "stagecurtain",
+     "name": "y",
+     "looped": true,
+     "flipX": true
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 103,
+   "position": [
+    -1125,
+    -425
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bigCurtainUpFar",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.12,
+    1.12
+   ],
+   "assetPath": "stages/mainStageAmTake/curtains",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "curtains far",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 104,
+   "position": [
+    -1125,
+    -650
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bigCurtainUpTOp1",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.155,
+    1.155
+   ],
+   "assetPath": "stages/mainStageAmTake/curtains",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "curtains top 2",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 105,
+   "position": [
+    -750,
+    -625
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bigCurtainUpTOp2",
+   "isPixel": false,
+   "startingAnimation": "y",
+   "scroll": [
+    1.2,
+    1.2
+   ],
+   "assetPath": "stages/mainStageAmTake/curtains",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 1,
+     "prefix": "curtains top 1",
+     "name": "y",
+     "looped": true,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 9,
+   "position": [
+    -400,
+    450
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "boomBoxStageLeft",
+   "isPixel": false,
+   "startingAnimation": "idle",
+   "scroll": [
+    0.98,
+    0.98
+   ],
+   "assetPath": "stages/mainStageAmTake/boombox stage",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "boombox stage",
+     "name": "idle",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 8,
+   "position": [
+    1400,
+    300
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "boomBoxStageRight",
+   "isPixel": false,
+   "startingAnimation": "idle",
+   "scroll": [
+    0.98,
+    0.98
+   ],
+   "assetPath": "stages/mainStageAmTake/right boombox stage",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "right boomboxes",
+     "name": "idle",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 2,
+   "zIndex": 51,
+   "position": [
+    -100,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "boomBoxFramesLeft",
+   "isPixel": false,
+   "startingAnimation": "idle",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/mainStageAmTake/frame boombox",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "frame boombox",
+     "name": "idle",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 2,
+   "zIndex": 52,
+   "position": [
+    1100,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "boomBoxFramesRight",
+   "isPixel": false,
+   "startingAnimation": "idle",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/mainStageAmTake/frame boombox",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "frame boombox",
+     "name": "idle",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 56,
+   "position": [
+    -400,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "stoplightLeftLeft",
+   "isPixel": false,
+   "startingAnimation": "on",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "angle": -15,
+   "assetPath": "stages/mainStageAmTake/spotlight",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight off0",
+     "name": "off",
+     "looped": false,
+     "flipX": false
+    },
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight0",
+     "name": "on",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 58,
+   "position": [
+    250,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "stoplightLeftRight",
+   "isPixel": false,
+   "startingAnimation": "on",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "angle": -15,
+   "assetPath": "stages/mainStageAmTake/spotlight",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight off0",
+     "name": "off",
+     "looped": false,
+     "flipX": false
+    },
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight0",
+     "name": "on",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 60,
+   "position": [
+    850,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "stoplightRightLeft",
+   "isPixel": false,
+   "startingAnimation": "on",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "angle": 15,
+   "assetPath": "stages/mainStageAmTake/spotlight",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight off0",
+     "name": "off",
+     "looped": false,
+     "flipX": false
+    },
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight0",
+     "name": "on",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 62,
+   "position": [
+    1500,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "stoplightRightRight",
+   "isPixel": false,
+   "startingAnimation": "on",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "angle": 15,
+   "assetPath": "stages/mainStageAmTake/spotlight",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight off0",
+     "name": "off",
+     "looped": false,
+     "flipX": false
+    },
+    {
+     "offsets": [
+      0,
+      0
+     ],
+     "flipY": false,
+     "frameRate": 24,
+     "prefix": "spotlight0",
+     "name": "on",
+     "looped": false,
+     "flipX": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 9,
+   "position": [
+    340,
+    430
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "gfBoomBoxSpeakers",
+   "startingAnimation": "idle",
+   "scroll": [
+    0.99,
+    0.99
+   ],
+   "assetPath": "stages/base_speakers",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "prefix": "stage speakers0",
+     "name": "idle",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 53,
+   "position": [
+    -350,
+    750
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "smoke-lf",
+   "startingAnimation": "y",
+   "scroll": [
+    0.99,
+    0.99
+   ],
+   "assetPath": "stages/mainStageAmTake/bgSmoke",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "prefix": "weed1",
+     "looped": true,
+     "name": "y",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 54,
+   "position": [
+    600,
+    715
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "smoke-rf",
+   "startingAnimation": "y",
+   "scroll": [
+    0.99,
+    0.99
+   ],
+   "assetPath": "stages/mainStageAmTake/bgSmoke",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "prefix": "weed4",
+     "looped": true,
+     "name": "y",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 6,
+   "position": [
+    -200,
+    640
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "smoke-lb",
+   "startingAnimation": "y",
+   "scroll": [
+    0.97,
+    0.97
+   ],
+   "assetPath": "stages/mainStageAmTake/bgSmoke",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "prefix": "weed2",
+     "looped": true,
+     "name": "y",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 7,
+   "position": [
+    510,
+    610
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "smoke-rb",
+   "startingAnimation": "y",
+   "scroll": [
+    0.97,
+    0.97
+   ],
+   "assetPath": "stages/mainStageAmTake/bgSmoke",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "prefix": "weed3",
+     "looped": true,
+     "name": "y",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 317,
+   "position": [
+    -820,
+    -450
+   ],
+   "scale": [
+    1.45,
+    1.4
+   ],
+   "name": "vin1",
+   "alpha": 0,
+   "scroll": [
+    0.9,
+    0.9
+   ],
+   "assetPath": "stages/mainStageAmTake/vin1",
+   "blend": "multiply",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 317,
+   "position": [
+    -820,
+    -450
+   ],
+   "scale": [
+    1.4,
+    1.4
+   ],
+   "name": "vin2",
+   "alpha": 0.8,
+   "scroll": [
+    0.9,
+    0.9
+   ],
+   "assetPath": "stages/mainStageAmTake/vin2",
+   "blend": "multiply",
+   "animType": "sparrow",
+   "animations": []
+  }
+ ]
+}

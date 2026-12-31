@@ -1,0 +1,148 @@
+{
+ "version": "1.0.3",
+ "name": "Animania! (the letter)",
+ "cameraZoom": 1.0,
+ "directory": "shared",
+ "props": [
+  {
+   "name": "board_bg",
+   "assetPath": "stages/managerStage/board_bg",
+   "position": [
+    51,
+    70.5
+   ],
+   "zIndex": 10,
+   "scroll": [
+    1,
+    1
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "isPixel": false,
+   "danceEvery": 0,
+   "animations": []
+  },
+  {
+   "name": "banner",
+   "assetPath": "stages/managerStage/banner",
+   "position": [
+    698,
+    70.5
+   ],
+   "zIndex": 40,
+   "scroll": [
+    1,
+    1
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "isPixel": false,
+   "danceEvery": 0,
+   "animations": []
+  },
+  {
+   "name": "around",
+   "assetPath": "stages/managerStage/around",
+   "position": [
+    -160,
+    -90
+   ],
+   "zIndex": 300,
+   "scroll": [
+    1,
+    1
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "isPixel": false,
+   "danceEvery": 0,
+   "animations": []
+  },
+  {
+   "name": "frame",
+   "assetPath": "stages/managerStage/frame",
+   "position": [
+    51,
+    70
+   ],
+   "zIndex": 310,
+   "scroll": [
+    1,
+    1
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "isPixel": false,
+   "danceEvery": 0,
+   "animations": []
+  },
+  {
+   "name": "page",
+   "assetPath": "stages/managerStage/page",
+   "position": [
+    121,
+    95.5
+   ],
+   "zIndex": 320,
+   "scroll": [
+    1,
+    1
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "isPixel": false,
+   "danceEvery": 0,
+   "animations": []
+  }
+ ],
+ "characters": {
+  "bf": {
+   "zIndex": 100,
+   "position": [
+    1000,
+    700
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  },
+  "dad": {
+   "zIndex": 200,
+   "position": [
+    1065,
+    552
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  },
+  "gf": {
+   "zIndex": 90,
+   "position": [
+    640,
+    700
+   ],
+   "cameraOffsets": [
+    0,
+    0
+   ]
+  }
+ }
+}

@@ -1,0 +1,103 @@
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.event.SongEvent;
+
+class AnimaniaSoloTimeEvent extends SongEvent
+{
+  public function new()
+  {
+    super('AnimaniaSoloTime');
+  }
+
+  override function getTitle():String
+  {
+    return 'Animania: Solo Time!';
+  }
+
+  function num(value:Dynamic, fallback:Float):Float
+  {
+    if (value == null) return fallback;
+    var parsed:Float = Std.parseFloat('' + value);
+    return Math.isNaN(parsed) ? fallback : parsed;
+  }
+
+  override function handleEvent(data):Void
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || state.isMinimalMode || data.value == null) return;
+    var value = data.value;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+
+    var suffix:String = value.randParam == null ? '' : value.randParam;
+    FunkinSound.playOnce(Paths.sound('animania/solotime' + suffix));
+
+    var words = FunkinSprite.createSparrow(-120, 0, 'ui/times/solo_time' + suffix);
+    words.animation.addByPrefix('go', 'solo_time', 48, false);
+    words.animation.onFinish.add(function(_)
+    {
+      FlxTween.tween(words, {alpha: 0}, 0.5, {onComplete: function(_) { drop(state, words); }});
+    });
+    words.scale.set(0.75, 0.75);
+    words.screenCenter();
+    words.x = -120;
+    words.angle = FlxG.random.float(-2, 2);
+    words.zIndex = 20;
+    words.cameras = [state.camHUD];
+    words.animation.play('go', true);
+    FlxTween.tween(words, {x: -100, angle: 0}, 0.5, {ease: FlxEase.cubeOut});
+    state.add(words);
+
+    stripe(state, 100, 140, 300);
+    stripe(state, 350, 60, 650);
+    stripe(state, 560, 15, 950);
+    bar(state, -FlxG.height / 4, -FlxG.height / 6);
+    bar(state, FlxG.height, FlxG.height - FlxG.height / 8);
+    state.refresh();
+  }
+
+  function drop(state:Dynamic, sprite:FunkinSprite):Void
+  {
+    state.remove(sprite, true);
+    sprite.destroy();
+  }
+
+  function bar(state:Dynamic, from:Float, to:Float):Void
+  {
+    var sprite = new FunkinSprite(0, from).makeSolidColor(FlxG.width, Std.int(FlxG.height / 4), 0xFF000000);
+    sprite.cameras = [state.camHUD];
+    sprite.zIndex = 5;
+    state.add(sprite);
+    FlxTween.tween(sprite, {y: to}, 5 / 24, {startDelay: 2 / 24, ease: FlxEase.quadOut});
+    FlxTween.tween(sprite, {y: from}, 5 / 24, {
+      startDelay: 22 / 24,
+      ease: FlxEase.quadOut,
+      onComplete: function(_) { drop(state, sprite); }
+    });
+  }
+
+  function stripe(state:Dynamic, x:Float, width:Float, end:Float):Void
+  {
+    var sprite = new FunkinSprite(x, -100).makeSolidColor(1, Std.int(FlxG.height * 1.75), 0xFF000000);
+    sprite.cameras = [state.camHUD];
+    sprite.angle = -20;
+    sprite.zIndex = 1;
+    sprite.scale.x = 0.001;
+    sprite.updateHitbox();
+    state.add(sprite);
+    FlxTween.tween(sprite.scale, {x: width}, 4.5 / 24, {startDelay: 0.25, ease: FlxEase.quadOut});
+    FlxTween.tween(sprite, {x: x + 180}, 5 / 24, {startDelay: 0.25, ease: FlxEase.quadOut});
+    FlxTween.tween(sprite.scale, {x: 0}, 4.5 / 24, {startDelay: 19 / 24 + 0.25, ease: FlxEase.quadOut});
+    FlxTween.tween(sprite, {x: x + end}, 5 / 24, {
+      startDelay: 19 / 24 + 0.25,
+      ease: FlxEase.quadOut,
+      onComplete: function(_) { drop(state, sprite); }
+    });
+  }
+}

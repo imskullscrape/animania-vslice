@@ -1,0 +1,369 @@
+{
+ "version": "1.0.1",
+ "name": "Daddy Dearest",
+ "assetPath": "shared:characters/amtake/dad/daddyDearest1",
+ "renderType": "animateatlas",
+ "scale": 1,
+ "singTime": 8,
+ "danceEvery": 2,
+ "flipX": false,
+ "isPixel": false,
+ "startingAnimation": "idle",
+ "offsets": [
+  -62.5,
+  37.5
+ ],
+ "cameraOffsets": [
+  -62.5,
+  37.5
+ ],
+ "atlasSettings": {},
+ "healthIcon": {
+  "id": "animania-dad",
+  "scale": 0.9,
+  "offsets": [
+   -10,
+   -20
+  ],
+  "flipX": false
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-hold",
+   "prefix": "idle loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-angry",
+   "prefix": "angry idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-angry-hold",
+   "prefix": "angry idle loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-hold",
+   "prefix": "left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-hold",
+   "prefix": "up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-hold",
+   "prefix": "right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-angry",
+   "prefix": "angry left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-angry-hold",
+   "prefix": "angry left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-angry",
+   "prefix": "angry down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-angry",
+   "prefix": "angry up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-angry-hold",
+   "prefix": "angry up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-angry",
+   "prefix": "angry right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-angry-hold",
+   "prefix": "angry right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-beatbox",
+   "prefix": "beatbox left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-beatbox-hold",
+   "prefix": "beatbox left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-beatbox",
+   "prefix": "beatbox down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-beatbox",
+   "prefix": "beatbox up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-beatbox-hold",
+   "prefix": "beatbox up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-beatbox",
+   "prefix": "beatbox right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-beatbox-hold",
+   "prefix": "beatbox right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt-hold",
+   "prefix": "alt down loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt-hold",
+   "prefix": "alt right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "lights off",
+   "prefix": "light off",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "fresh huh",
+   "prefix": "huh",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "fresh fuck",
+   "prefix": "fresh stum",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "fresh fuck2",
+   "prefix": "fresh stum2",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "shock",
+   "prefix": "bopeebo shock",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  }
+ ]
+}

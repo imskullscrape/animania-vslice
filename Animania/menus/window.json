@@ -1,0 +1,24 @@
+{
+ "title": "Friday Night Funkin': Animania!",
+ "icons": [
+  "window/icon16.png",
+  "window/icon32.png",
+  "window/icon48.png",
+  "window/icon256.png"
+ ],
+ "font": "fonts/brusnika.ttf",
+ "color": "211C20",
+ "volume": {
+  "image": "window/volume.png",
+  "louder": "sounds/soundtray/Volup.ogg",
+  "quieter": "sounds/soundtray/Voldown.ogg",
+  "loudest": "sounds/soundtray/VolMAX.ogg",
+  "comes": "sounds/soundtray/involume.ogg",
+  "leaves": "sounds/soundtray/backvolume.ogg"
+ },
+ "discord": {
+  "id": "1587988833784561909",
+  "image": "animania"
+ },
+ "unfocused": 0.1
+}

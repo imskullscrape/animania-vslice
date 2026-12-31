@@ -1,0 +1,256 @@
+{
+ "version": "1.0.1",
+ "name": "Monster (Plant)",
+ "assetPath": "shared:characters/amtake/week5/monster-plant",
+ "renderType": "animateatlas",
+ "scale": 1,
+ "singTime": 6.0,
+ "danceEvery": 2,
+ "offsets": [
+  0,
+  0
+ ],
+ "cameraOffsets": [
+  0,
+  0
+ ],
+ "atlasSettings": {},
+ "healthIcon": {
+  "id": "animania-monster",
+  "scale": 1,
+  "offsets": [
+   -10,
+   -10
+  ]
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "monsta idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "monsta left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-hold",
+   "prefix": "left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "monsta down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-hold",
+   "prefix": "down loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "monsta up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-hold",
+   "prefix": "up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "monsta right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-hold",
+   "prefix": "right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceLeft",
+   "prefix": "monsta alt dance left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight",
+   "prefix": "monsta alt dance right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "monsta alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt-hold",
+   "prefix": "alt left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "monsta alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt-hold",
+   "prefix": "alt down loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "monsta alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt-hold",
+   "prefix": "alt up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "monsta alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt-hold",
+   "prefix": "alt right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "trans",
+   "prefix": "monsta trans",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "hit",
+   "prefix": "monsta hit",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 36,
+   "animType": "framelabel"
+  },
+  {
+   "name": "hit-hold",
+   "prefix": "hit loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "laugh",
+   "prefix": "monsta laugh",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "laugh-hold",
+   "prefix": "laugh loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  }
+ ]
+}

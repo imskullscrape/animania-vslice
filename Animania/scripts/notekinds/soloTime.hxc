@@ -1,0 +1,39 @@
+import funkin.Conductor;
+import funkin.play.PlayState;
+import funkin.play.notes.notekind.NoteKind;
+
+/** Bonus notes that fade in late: hitting one gives points, missing one costs nothing. */
+class AnimaniaSoloTimeNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super('animania-solotime', 'Animania: Solo Time', 'animania-solotime', [], true);
+    scoreable = false;
+  }
+
+  // How long before its time a note shows up, in ms.
+  static final APPEAR:Float = 500;
+
+  override function onNoteHit(event):Void
+  {
+    super.onNoteHit(event);
+    if (PlayState.instance != null && event.note.noteData.getMustHitNote()) PlayState.instance.songScore += 800;
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    super.onNoteMiss(event);
+    event.cancel();
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (PlayState.instance == null) return;
+    for (note in getNotes())
+    {
+      var ahead:Float = note.strumTime - Conductor.instance.songPosition;
+      note.alpha = Math.min(1, Math.max(0, Math.min(1, 1 - ahead / APPEAR) * 3 - 0.25));
+    }
+  }
+}

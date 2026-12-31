@@ -1,0 +1,189 @@
+{
+ "version": "1.0.1",
+ "name": "Daddy Dearest (BEAST)",
+ "assetPath": "shared:characters/amtake/dad/BEAST_DEAREST",
+ "renderType": "animateatlas",
+ "scale": 1,
+ "singTime": 8,
+ "danceEvery": 1,
+ "flipX": false,
+ "isPixel": false,
+ "startingAnimation": "idle",
+ "offsets": [
+  25.0,
+  25.0
+ ],
+ "cameraOffsets": [
+  -645.0,
+  -1550.0
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false,
+  "useRenderTexture": false,
+  "filterQuality": 1,
+  "cacheOnLoad": true,
+  "swfMode": false
+ },
+ "healthIcon": {
+  "id": "animania-dad",
+  "scale": 1.1,
+  "offsets": [
+   -10,
+   -20
+  ],
+  "flipX": false
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-hold",
+   "prefix": "left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-hold",
+   "prefix": "down loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-hold",
+   "prefix": "up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-hold",
+   "prefix": "right loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-alt",
+   "prefix": "alt idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt-hold",
+   "prefix": "alt left loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt-hold",
+   "prefix": "alt up loop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  }
+ ]
+}

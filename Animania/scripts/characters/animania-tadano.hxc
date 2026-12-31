@@ -1,0 +1,150 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiAnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaTadanoCharacter extends MultiAnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-tadano');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(direction, false, 'alt');
+      default:
+        playSingAnimation(direction, false, idleSuffix.indexOf('alt') != -1 ? 'alt' : '');
+    }
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    if (!sings(event) || characterType != CharacterType.BF) return;
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(event.note.noteData.getDirection(), true, 'alt');
+      default:
+        playSingAnimation(event.note.noteData.getDirection(), true, idleSuffix.indexOf('alt') != -1 ? 'alt' : '');
+    }
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    GameOverSubState.musicSuffix = '-animania-tadano';
+    GameOverSubState.blueBallSuffix = '-animania-tadano';
+  }
+
+  // The song stays visible behind the game over screen, and its HUD flies away.
+  function leaveSong():Void
+  {
+    var state = PlayState.instance;
+    state.persistentDraw = true;
+    var away:Float = Preferences.downscroll ? -250 : 250;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+    core.scriptCall('sendHudAway', [away]);
+    for (line in [state.playerStrumline, state.opponentStrumline])
+    {
+      FlxTween.tween(line, {y: line.y - away, alpha: 0}, 1.75, {ease: FlxEase.smootherStepIn, startDelay: 0.5});
+    }
+  }
+
+  // The black sheet of the game over screen.
+  function findDark(over:Dynamic):Dynamic
+  {
+    for (member in over.members) if (member != null && member.width >= FlxG.width && member.height >= FlxG.height) return member;
+    return null;
+  }
+
+  function removeRetry():Void
+  {
+    if (retry == null) return;
+    retry.destroy();
+    retry = null;
+  }
+
+  var retry:FunkinSprite = null;
+
+  function makeRetry(path:String, x:Float, y:Float):Void
+  {
+    retry = FunkinSprite.createTextureAtlas(x, y, path, 'shared');
+    retry.anim.addByFrameLabel('start', 'start', 24, false);
+    retry.anim.addByFrameLabel('loop', 'loop', 24, true);
+    retry.anim.addByFrameLabel('confirm', 'confirm', 24, false);
+    retry.anim.onFinish.add(function(name) { if (name == 'start') retry.anim.play('loop', true); });
+    retry.alpha = 0.0001;
+    GameOverSubState.instance.add(retry);
+  }
+
+  override function onNoteGhostMiss(event):Void
+  {
+    if (characterType == CharacterType.BF && !event.eventCanceled) playSingAnimation(event.dir, true, idleSuffix.indexOf('alt') != -1 ? 'alt' : '');
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    removeRetry();
+    idleSuffix = '';
+  }
+
+  override function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
+  {
+    var over = GameOverSubState.instance;
+    if (over != null)
+    {
+      switch (name)
+      {
+        case 'firstDeath':
+          shader = null;
+          leaveSong();
+          var dark = findDark(over);
+          dark.alpha = 0.9;
+          FlxTween.tween(dark, {alpha: 0.5}, 1, {ease: FlxEase.backOut});
+          FlxTween.tween(dark, {alpha: 0.75}, 1.25, {ease: FlxEase.backOut, startDelay: 1});
+          makeRetry('characters/phonecall/tadano-phone-death-text', this.x - 850, this.y + 450);
+        case 'deathLoop':
+          FlxTween.tween(over.cameraFollowPoint, {x: over.cameraFollowPoint.x - 450}, 3.5, {ease: FlxEase.sineOut});
+          retry.alpha = 1;
+          retry.anim.play('start', true);
+        case 'deathConfirm':
+          retry.alpha = 1;
+          retry.anim.play('confirm', true);
+          FlxTween.cancelTweensOf(over.cameraFollowPoint);
+          FlxTween.tween(over.cameraFollowPoint, {y: over.cameraFollowPoint.y - 350}, 3.5, {startDelay: 0.8, ease: FlxEase.backInOut});
+          return;
+      }
+    }
+    super.playAnimation(name, restart, ignoreOther, reversed);
+  }
+
+  override function onAnimationFinished(name:String):Void
+  {
+    super.onAnimationFinished(name);
+    if (name == 'intro') dance(true);
+  }
+}

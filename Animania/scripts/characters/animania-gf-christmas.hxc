@@ -1,0 +1,57 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.AnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+import funkin.play.CountdownStep;
+
+class AnimaniaGfChristmasCharacter extends AnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-gf-christmas');
+  }
+
+  override function onCountdownStep(event):Void
+  {
+    super.onCountdownStep(event);
+    count(event.step == CountdownStep.THREE ? 3 : (event.step == CountdownStep.TWO ? 2 : (event.step == CountdownStep.ONE ? 1 : 0)));
+  }
+
+  /** Also called by the countdown in the middle of Eggnog. */
+  public function count(left:Int):Void
+  {
+    var names:Array<String> = ['cheer', 'count1', 'count2', 'count3'];
+    playAnimation(names[left], true, false);
+  }
+
+  // The snow in front of the speakers.
+  var snow:FunkinSprite = null;
+
+  override function onAdd(event):Void
+  {
+    super.onAdd(event);
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || snow != null) return;
+    snow = FunkinSprite.create(this.x + 285, this.y + 600, 'characters/amtake/gf/gf-snow');
+    snow.zIndex = zIndex + 1;
+    snow.shader = this.shader;
+    state.currentStage.add(snow);
+    state.currentStage.refresh();
+  }
+
+  public function getSnow():FunkinSprite
+  {
+    return snow;
+  }
+
+  override function onAnimationFinished(name:String):Void
+  {
+    if (name == 'combo251') hasDanced = false;
+    super.onAnimationFinished(name);
+  }
+}

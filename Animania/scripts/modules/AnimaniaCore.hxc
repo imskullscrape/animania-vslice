@@ -1,0 +1,1382 @@
+import flixel.FlxCamera;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.math.FlxMath;
+import flixel.math.FlxRect;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import funkin.Conductor;
+import funkin.Highscore;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.Module;
+import funkin.play.Countdown;
+import funkin.play.CountdownStep;
+import funkin.play.PauseSubState;
+import funkin.play.PlayState;
+import funkin.play.notes.Strumline;
+import funkin.util.MathUtil;
+import openfl.filters.ShaderFilter;
+import StringTools;
+
+/**
+ * What Animania's own engine did for every song: its HUD, ratings, icons,
+ * camera movement, cinematic bars and note effects.
+ * Song and stage scripts reach it with ModuleHandler.getModule('AnimaniaCore').
+ */
+class AnimaniaCore extends Module
+{
+  static final ATLAS:String = 'ui/ratings/GAMEPLAY_UI_ASSETS';
+  static final NUMBERS:Array<String> = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+  static final SILENT:Array<String> = ['noanim', 'parents-miss', 'animania-solotime'];
+
+  // The state that was set up, so that nothing is built twice.
+  var play:Dynamic = null;
+  // A camera below the HUD and above the stage.
+  var camUnder:FlxCamera = null;
+
+  public function new()
+  {
+    super('AnimaniaCore', 10);
+  }
+
+  public function isAnimania():Bool
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentSong == null) return false;
+    return StringTools.startsWith(state.currentSong.id, 'animania-');
+  }
+
+  function ready():Bool
+  {
+    return play != null && PlayState.instance == play;
+  }
+
+  // ----------------------------------------------------- behind other windows
+
+  // The volume before the window was left, or below zero.
+  var volumeBefore:Float = -1;
+  var volumeTween:FlxTween = null;
+  // The window was left in this very frame.
+  var away:Bool = false;
+  var pausedBefore:Dynamic = null;
+  var leftSignal:Dynamic = null;
+  var backSignal:Dynamic = null;
+
+  /** Leaving the game's window doesn't stop Animania's songs and the menus. */
+  function keepPlaying(on:Bool):Void
+  {
+    if (on == (pausedBefore != null))
+    {
+      // It was switched on in the options meanwhile.
+      if (on && FlxG.autoPause)
+      {
+        pausedBefore = true;
+        FlxG.autoPause = false;
+      }
+      return;
+    }
+    if (on)
+    {
+      pausedBefore = FlxG.autoPause;
+      FlxG.autoPause = false;
+      if (leftSignal == null)
+      {
+        leftSignal = function() { windowLeft(); };
+        backSignal = function() { windowBack(); };
+      }
+      // Before the game itself hears of it, which would pause the song.
+      FlxG.stage.window.onFocusOut.add(leftSignal, false, 1000);
+      FlxG.stage.window.onFocusIn.add(backSignal);
+      return;
+    }
+    FlxG.autoPause = pausedBefore;
+    pausedBefore = null;
+    away = false;
+    FlxG.stage.window.onFocusOut.remove(leftSignal);
+    FlxG.stage.window.onFocusIn.remove(backSignal);
+    backInFront(0);
+  }
+
+  function backInFront(seconds:Float):Void
+  {
+    if (volumeTween != null) volumeTween.cancel();
+    volumeTween = null;
+    if (volumeBefore < 0) return;
+    var volume:Float = volumeBefore;
+    volumeBefore = -1;
+    if (seconds <= 0) FlxG.sound.volume = volume;
+    else
+      volumeTween = FlxTween.num(FlxG.sound.volume, volume, seconds, {ease: FlxEase.sineInOut}, function(v) { FlxG.sound.volume = v; });
+  }
+
+  override function onPause(event):Void
+  {
+    super.onPause(event);
+    // Only the game's own pause for that; ESC always works.
+    if (away && isAnimania()) event.cancel();
+  }
+
+  function windowLeft():Void
+  {
+    away = true;
+    if (pausedBefore == null || volumeBefore >= 0 || FlxG.sound.muted) return;
+    if (volumeTween != null) volumeTween.cancel();
+    volumeBefore = FlxG.sound.volume;
+    volumeTween = FlxTween.num(volumeBefore, volumeBefore * 0.1, 0.75, {ease: FlxEase.sineOut, startDelay: 0.15}, function(v) { FlxG.sound.volume = v; });
+  }
+
+  function windowBack():Void
+  {
+    away = false;
+    backInFront(0.15);
+  }
+
+  // ---------------------------------------------------------------- set-up
+
+  /** Easier difficulties have other vocals. Called by the stages, before the vocals load. */
+  public function chooseVocals():Void
+  {
+    var state = PlayState.instance;
+    if (!isAnimania() || state.currentChart == null) return;
+    var characters = state.currentChart.characters;
+    if (characters.playerVocals == null || characters.playerVocals.length == 0) return;
+    var base:String = characters.playerVocals[0];
+    for (end in ['-easy', '-normal'])
+    {
+      if (StringTools.endsWith(base, end)) base = base.substr(0, base.length - end.length);
+    }
+    var own:String = base + '-' + state.currentDifficulty;
+    var id:String = state.currentSong.id;
+    characters.playerVocals = [Assets.exists(Paths.voices(id, '-' + own)) ? own : base];
+    // Only the easy voices exist for some songs.
+    if (state.currentDifficulty == 'normal' && !Assets.exists(Paths.voices(id, '-' + own))
+      && Assets.exists(Paths.voices(id, '-' + base + '-easy'))) characters.playerVocals = [base + '-easy'];
+  }
+
+  override function onStateChangeEnd(event):Void
+  {
+    super.onStateChangeEnd(event);
+    if (PlayState.instance == null || PlayState.instance != event.targetState)
+    {
+      play = null;
+      // The menus go on quietly as well.
+      keepPlaying(true);
+    }
+    else if (!isAnimania())
+    {
+      // Other songs keep the player's own setting.
+      play = null;
+      keepPlaying(false);
+    }
+    else
+      setup();
+  }
+
+  override function onSubStateOpenEnd(event):Void
+  {
+    super.onSubStateOpenEnd(event);
+    // The chart editor plays songs in a substate.
+    if (PlayState.instance != null && PlayState.instance == event.targetState) setup();
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    setup();
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    if (!ready()) return;
+    resetModchart();
+    resetHud();
+    setBars(0, 0, 0, null, null);
+    setAngle(0, 0, 0, null);
+    applyFocus();
+    cameraSpeed = stageSpeed;
+    applySpeed();
+    if (bare) stripHud();
+    lookAtOpponent();
+  }
+
+  function lookAtOpponent():Void
+  {
+    var dad = play.currentStage.getDad();
+    if (dad != null) play.cameraFollowPoint.setPosition(dad.cameraFocusPoint.x, dad.cameraFocusPoint.y);
+    play.resetCamera(false, false, false);
+  }
+
+  function setup():Void
+  {
+    if (!isAnimania() || ready() || PlayState.instance.playerStrumline == null || PlayState.instance.iconP1 == null) return;
+    if (PlayState.instance.isMinimalMode) return;
+    play = PlayState.instance;
+    keepPlaying(true);
+    hud = [];
+    digits = [];
+    popups = [];
+    zoomed = [];
+    bare = false;
+    shaders = [];
+    focus = null;
+    ratingShift = [0, 0];
+    bars = null;
+    barTweens = [];
+    angleTween = null;
+    combo = 0;
+
+    camUnder = new FlxCamera();
+    camUnder.bgColor = 0x00000000;
+    FlxG.cameras.insert(camUnder, FlxG.cameras.list.indexOf(play.camHUD), false);
+
+    // The arrows are a little further in than usual.
+    for (line in [play.playerStrumline, play.opponentStrumline])
+    {
+      line.x += 46;
+      line.y += Preferences.downscroll ? -25 : 25;
+    }
+    linePlaces = [[play.playerStrumline.x, play.playerStrumline.y], [play.opponentStrumline.x, play.opponentStrumline.y]];
+    arrowX = [];
+    resetModchart();
+    buildHud();
+    readStage();
+    PauseSubState.musicSuffix = stagePauseMusic;
+  }
+
+  // ------------------------------------------------- what the stages tell us
+
+  // Camera points for characters, by 'bf', 'dad' and 'gf'.
+  var focus:Dynamic = null;
+  // Where ratings appear, relative to the usual place.
+  var ratingShift:Array<Float> = [0, 0];
+  var stageSpeed:Float = 1;
+  var cameraSpeed:Float = 1;
+  var stagePauseMusic:String = '';
+
+  function readStage():Void
+  {
+    var stage = play.currentStage;
+    stageSpeed = 1;
+    stagePauseMusic = '';
+    if (stage == null || !StringTools.startsWith(stage.id, 'animania-')) return;
+    var info = stage.scriptCall('getAnimaniaInfo', []);
+    if (info == null) return;
+    focus = info.focus;
+    ratingShift = info.ratings;
+    stageSpeed = info.speed;
+    stagePauseMusic = info.pauseMusic;
+    if (info.bare == true) stripHud();
+    for (entry in info.zoom)
+    {
+      var prop = stage.getNamedProp(entry[0]);
+      if (prop != null) keepZoom(prop, entry[1], entry[2]);
+    }
+    cameraSpeed = stageSpeed;
+    applySpeed();
+    applyFocus();
+    var dad = stage.getDad();
+    if (dad != null) play.cameraFollowPoint.setPosition(dad.cameraFocusPoint.x, dad.cameraFocusPoint.y);
+    play.resetCamera(false, false, false);
+  }
+
+  // Nothing but arrows (Manager).
+  public var bare:Bool = false;
+
+  function stripHud():Void
+  {
+    bare = true;
+    quiet = true;
+    play.cameraZoomRate = 0;
+    play.opponentStrumline.visible = false;
+    for (sprite in [play.playerStrumline.noteSplashes, play.playerStrumline.noteHoldCovers]) sprite.visible = false;
+    // Where the original has them: 113 pixels apart, on the page.
+    play.playerStrumline.x = 279;
+    if (!Preferences.downscroll) play.playerStrumline.y = 109;
+    linePlaces[0] = [play.playerStrumline.x, play.playerStrumline.y];
+  }
+
+  /** Where the camera looks at each character. */
+  public function applyFocus():Void
+  {
+    if (focus == null || play.currentStage == null) return;
+    var stage = play.currentStage;
+    if (focus.bf != null && stage.getBoyfriend() != null) stage.getBoyfriend().cameraFocusPoint.set(focus.bf[0], focus.bf[1]);
+    if (focus.dad != null && stage.getDad() != null) stage.getDad().cameraFocusPoint.set(focus.dad[0], focus.dad[1]);
+    if (focus.gf != null && stage.getGirlfriend() != null) stage.getGirlfriend().cameraFocusPoint.set(focus.gf[0], focus.gf[1]);
+  }
+
+  public function setCameraSpeed(speed:Float):Void
+  {
+    cameraSpeed = speed;
+    applySpeed();
+  }
+
+  function applySpeed():Void
+  {
+    FlxG.camera.followLerp = Constants.DEFAULT_CAMERA_FOLLOW_RATE * cameraSpeed;
+  }
+
+  // Sprites that zoom less than the camera (`zoomFactor`):
+  // [sprite, factor, initial zoom, x, y, scale x, scale y]
+  var zoomed:Array<Dynamic> = [];
+
+  public function keepZoom(sprite:FunkinSprite, factor:Float, start:Float):Void
+  {
+    zoomed.push([sprite, factor, start, sprite.x, sprite.y, sprite.scale.x, sprite.scale.y]);
+  }
+
+  function updateZoomed():Void
+  {
+    var camera = play.camGame;
+    var midX:Float = FlxG.width / 2;
+    var midY:Float = FlxG.height / 2;
+    for (entry in zoomed)
+    {
+      var sprite = entry[0];
+      if (sprite == null || !sprite.exists || sprite.scrollFactor == null) continue;
+      var zoom:Float = entry[2] + (camera.zoom - entry[2]) * entry[1];
+      var size:Float = zoom / camera.zoom;
+      sprite.scale.set(entry[5] * size, entry[6] * size);
+      sprite.updateHitbox();
+      var moveX:Float = camera.scroll.x * sprite.scrollFactor.x;
+      var moveY:Float = camera.scroll.y * sprite.scrollFactor.y;
+      sprite.x = moveX + midX + (entry[3] - moveX - midX) * size;
+      sprite.y = moveY + midY + (entry[4] - moveY - midY) * size;
+    }
+  }
+
+  // --------------------------------------------------------------- shaders
+
+  var shaders:Array<Dynamic> = [];
+
+  public function loadShader(name:String):FlxRuntimeShader
+  {
+    return new FlxRuntimeShader(Assets.getText(Paths.frag('animania/' + name)));
+  }
+
+  public function addShader(shader:Dynamic):Void
+  {
+    shaders.push(new ShaderFilter(shader));
+    play.camGame.filters = shaders;
+  }
+
+  public function clearShaders():Void
+  {
+    shaders = [];
+    if (play != null && play.camGame != null) play.camGame.filters = [];
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    if (!ready()) return;
+    clearShaders();
+    if (bars != null) for (sprite in bars) sprite.visible = false;
+    FlxG.camera.targetOffset.set(0, 0);
+    setAngle(0, 0, 0, null);
+  }
+
+  // ------------------------------------------------------------------- HUD
+
+  // Everything that belongs to the health bar, as [sprite, x, y].
+  var hud:Array<Dynamic> = [];
+  var hudAlpha:Float = 1;
+  var hudShift:Float = 0;
+  var hudTweens:Array<FlxTween> = [];
+  var digits:Array<FunkinSprite> = [];
+  var scoreLabel:FunkinSprite = null;
+  var shownScore:Int = -1;
+
+  var barBack:FunkinSprite;
+  var barLeft:FunkinSprite;
+  var barRight:FunkinSprite;
+  // Health the enemy took away for good (Winter Horrorland).
+  public var stolen:Float = 0;
+  var barStolen:FunkinSprite;
+
+  var fullCombo:FunkinSprite;
+  var fullComboGlow:FunkinSprite;
+  var comboState:String = 'PFC';
+
+  function addHud(sprite:FunkinSprite, z:Int):Void
+  {
+    sprite.scrollFactor.set(0, 0);
+    sprite.cameras = [play.camHUD];
+    sprite.zIndex = z;
+    play.add(sprite);
+    hud.push([sprite, sprite.x, sprite.y]);
+  }
+
+  function hudSprite(prefix:String):FunkinSprite
+  {
+    var sprite = FunkinSprite.createSparrow(0, 0, ATLAS);
+    sprite.animation.addByPrefix('y', prefix, 24, false);
+    sprite.animation.play('y', true);
+    return sprite;
+  }
+
+  function buildHud():Void
+  {
+    var down:Bool = Preferences.downscroll;
+    play.scoreText.visible = false;
+    play.healthBar.visible = false;
+    play.healthBarBG.visible = false;
+    play.comboPopUps.visible = false;
+
+    var width:Float = 728;
+    var x:Float = (FlxG.width - 774) / 2;
+    var y:Float = down ? FlxG.height * 0.05 : FlxG.height * 0.9;
+
+    barRight = new FunkinSprite(x + 23, y + 7).loadTexture('ui/healthbar/WHITEBAR');
+    barLeft = new FunkinSprite(x + 23, y + 7).loadTexture('ui/healthbar/WHITEBAR');
+    barStolen = new FunkinSprite(x + 21, y + 7).loadTexture('ui/healthbar/WHITEBAR');
+    barBack = new FunkinSprite(x, y).loadTexture('ui/healthbar/HEALTHBAR');
+    barRight.color = Constants.COLOR_HEALTH_BAR_GREEN;
+    barLeft.color = Constants.COLOR_HEALTH_BAR_RED;
+    barStolen.color = 0xFF362B4D;
+    barLeft.clipRect = new FlxRect(0, 0, width / 2, 37);
+    barStolen.clipRect = new FlxRect(0, 0, 0, 37);
+    for (sprite in [barRight, barLeft, barStolen, barBack]) sprite.flipY = down;
+    addHud(barRight, 801);
+    addHud(barLeft, 802);
+    addHud(barStolen, 803);
+    addHud(barBack, 804);
+
+    var mode:String = down ? 'downscroll ' : '';
+    scoreLabel = hudSprite(mode + 'score');
+    scoreLabel.scale.set(0.55, 0.55);
+    scoreLabel.updateHitbox();
+    scoreLabel.x = FlxG.width - scoreLabel.width - 5;
+    scoreLabel.y = down ? 64 : (FlxG.height - scoreLabel.height - 62);
+    scoreLabel.angle = down ? -3.25 : 0;
+    addHud(scoreLabel, 300);
+
+    var size:Float = 0.75;
+    var right:Float = FlxG.width - 5;
+    for (i in 0...9)
+    {
+      var digit = FunkinSprite.createSparrow(0, 0, ATLAS);
+      for (n in 0...10) digit.animation.addByPrefix('' + n, mode + NUMBERS[n], 1, false);
+      digit.animation.play('0', true);
+      digit.scale.set(size, size);
+      digit.updateHitbox();
+      digit.x = right - digit.width;
+      digit.y = down ? 5 : (FlxG.height - digit.height - 5);
+      digit.angle = down ? -3 : 0;
+      digit.visible = i == 0;
+      right = digit.x + 10;
+      size *= 0.8825;
+      addHud(digit, 299 - i * 2);
+      digits.push(digit);
+    }
+
+    fullComboGlow = hudSprite('full combo');
+    fullCombo = hudSprite('full combo');
+    for (sprite in [fullComboGlow, fullCombo])
+    {
+      sprite.scale.set(0.9, 0.9);
+      sprite.updateHitbox();
+      sprite.x = 20;
+      sprite.y = down ? 20 : FlxG.height - sprite.height;
+      sprite.scrollFactor.set(0, 0);
+      sprite.cameras = [play.camHUD];
+      play.add(sprite);
+    }
+    fullComboGlow.zIndex = 1549;
+    fullCombo.zIndex = 1550;
+
+    for (icon in [play.iconP1, play.iconP2])
+    {
+      icon.autoUpdate = false;
+      setupIcon(icon);
+    }
+    resetHud();
+    play.refresh();
+  }
+
+  function resetHud():Void
+  {
+    for (tween in hudTweens) tween.cancel();
+    hudTweens = [];
+    hudAlpha = 1;
+    hudShift = 0;
+    showsRatings = true;
+    leaving = false;
+    holding = [0, 0];
+    stolen = 0;
+    shownScore = -1;
+    combo = 0;
+    comboPoints = 0;
+    comboState = 'PFC';
+    fullCombo.alpha = 0;
+    fullComboGlow.alpha = 0;
+    fullCombo.x = 20;
+    fullCombo.angle = 0;
+    clearPopups();
+  }
+
+  /** Fades and moves the health bar with all that belongs to it. */
+  public function tweenHud(alpha:Float, shift:Float, seconds:Float, ease:Dynamic):Void
+  {
+    for (tween in hudTweens) tween.cancel();
+    hudTweens = [];
+    if (seconds <= 0)
+    {
+      hudAlpha = alpha;
+      hudShift = shift;
+      return;
+    }
+    hudTweens.push(FlxTween.num(hudAlpha, alpha, seconds, {ease: ease}, function(value) { hudAlpha = value; }));
+    hudTweens.push(FlxTween.num(hudShift, shift, seconds, {ease: ease}, function(value) { hudShift = value; }));
+  }
+
+  function updateHud():Void
+  {
+    if (bare)
+    {
+      for (entry in hud) entry[0].visible = false;
+      for (sprite in [fullCombo, fullComboGlow, play.iconP1, play.iconP2]) sprite.visible = false;
+      play.health = 1;
+      return;
+    }
+    var down:Bool = Preferences.downscroll;
+    for (entry in hud)
+    {
+      entry[0].alpha = hudAlpha;
+      entry[0].y = entry[2] + hudShift;
+    }
+
+    // The bar shows the smoothed health, like FNF's own.
+    var health:Float = FlxMath.bound(play.healthLerp, 0, 2);
+    var part:Float = flipped ? health / 2 : 1 - health / 2;
+    var width:Float = 728;
+    if (flipped)
+    {
+      // Only the bar is left of the HUD, in the colours of the two.
+      barLeft.color = 0xFF7D6BC9;
+      barRight.color = 0xFF794F92;
+      scoreLabel.visible = false;
+      for (digit in digits) digit.visible = false;
+      fullCombo.visible = false;
+    }
+    barLeft.clipRect = new FlxRect(0, 0, width * part, 37);
+    barStolen.visible = stolen > 0;
+    if (stolen > 0) barStolen.clipRect = new FlxRect(0, 0, width * stolen / 2, 37);
+    if (stolen > 0 && play.health > 2 - stolen) play.health = 2 - stolen;
+
+    updateIcon(play.iconP1, barLeft.x + width * part, barBack.y + 25, !flipped, play.health);
+    updateIcon(play.iconP2, barLeft.x + width * part, barBack.y + 25, flipped, 2 - play.health);
+
+    updateScore(down);
+    calmDown(scoreLabel, 0.55, 0.35);
+    for (i in 0...digits.length) calmDown(digits[i], 0.75 * Math.pow(0.8825, i), 0.35);
+
+    fullCombo.y = (down ? 20 : FlxG.height - fullCombo.height) + hudShift;
+    fullCombo.visible = hudAlpha > 0.05;
+    fullComboGlow.x = fullCombo.x - 5;
+    fullComboGlow.y = fullCombo.y - 5;
+    fullComboGlow.scale.set(fullCombo.scale.x, fullCombo.scale.y);
+    fullComboGlow.angle = fullCombo.angle;
+    if (flipped) fullCombo.visible = false;
+    fullComboGlow.visible = comboState != 'Break' && fullCombo.visible;
+    if (comboState == 'PFC') fullComboGlow.setColorTransform(1, 1, 0, fullCombo.alpha * 0.9, 255, 255, 0, 0);
+    else
+      fullComboGlow.setColorTransform(1, 0, 1, fullCombo.alpha * 0.9, 255, 0, 255, 0);
+  }
+
+  // The score follows only a part of the HUD's zoom.
+  function calmDown(sprite:FunkinSprite, size:Float, amount:Float):Void
+  {
+    var zoom:Float = play.camHUD.zoom;
+    var part:Float = (1 + (zoom - 1) * amount) / zoom;
+    var middleX:Float = 0;
+    for (entry in hud) if (entry[0] == sprite) middleX = entry[1] + sprite.width / 2;
+    var middleY:Float = sprite.y + sprite.height / 2;
+    sprite.x = FlxG.width / 2 + (middleX - FlxG.width / 2) * part - sprite.width / 2;
+    sprite.y = FlxG.height / 2 + (middleY - FlxG.height / 2) * part - sprite.height / 2;
+    sprite.scale.set(size * part, size * part);
+  }
+
+  function updateScore(down:Bool):Void
+  {
+    if (play.songScore < 0) play.songScore = 0;
+    var score:Int = Std.int(play.songScore);
+    if (score != shownScore)
+    {
+      shownScore = score;
+      var text:String = '' + score;
+      for (i in 0...digits.length)
+      {
+        digits[i].visible = i < text.length;
+        if (i < text.length) digits[i].animation.play(text.charAt(text.length - 1 - i), true);
+      }
+    }
+
+    // The more points, the more they dance.
+    var strength:Float = Math.min(1.5, Math.max(0, score - 10000) / 90000);
+    if (strength <= 0) return;
+    var time:Float = Conductor.instance.songPosition * 0.001;
+    for (i in 0...digits.length)
+    {
+      var phase:Float = i * 0.55;
+      digits[i].y += Math.sin(time * 2.6 + phase) * (0.25 + strength * 1.2);
+      digits[i].angle = (down ? -3 : 0) + Math.sin(time * 1.8 + phase) * (0.2 + strength * 0.8);
+    }
+    scoreLabel.y -= Math.sin(time * 2.0) * (0.15 + strength * 0.65);
+    scoreLabel.angle = (down ? -3.25 : 0) + Math.sin(time * 1.4) * (0.15 + strength * 0.5);
+  }
+
+  // ----------------------------------------------------------------- icons
+
+  static final WINNING:Float = 1.6;
+  static final LOSING:Float = 0.5;
+  static final DEATH:Float = 0.25;
+
+  // Phone Call has the player on the left.
+  public var flipped:Bool = false;
+  // An icon a mechanic is using moves by itself.
+  public var busyIcon:Dynamic = null;
+
+  function setupIcon(icon:Dynamic):Void
+  {
+    icon.animation.addByIndices('animaniaReady', 'idle', [0], '', 1, false);
+    icon.animation.addByPrefix('death', 'death', 24, true);
+    icon.animation.addByPrefix('toDeath', 'toDeath', 24, false);
+    icon.animation.addByPrefix('fromDeath', 'fromDeath', 24, false);
+    icon.playAnimation('idle', null, true);
+    // It bops in its own way.
+    icon.bopEvery = 0;
+    if (icon.bopTween != null) icon.bopTween.cancel();
+    bopIcon(icon, 0, 1);
+  }
+
+  // Icons are 125 pixels wide or high, whichever is more.
+  function bopIcon(icon:Dynamic, extra:Float, amount:Float):Void
+  {
+    var wide:Bool = icon.width > icon.height;
+    var size:Float = 125 * (wide ? icon.size.x : icon.size.y);
+    var now:Float = wide ? icon.width : icon.height;
+    now += (size - now) * amount + size * extra;
+    icon.setGraphicSize(wide ? now : 0, wide ? 0 : now);
+    icon.updateHitbox();
+  }
+
+  function iconState(icon:Dynamic, health:Float):Void
+  {
+    var now:String = icon.getCurrentAnimation();
+    var done:Bool = icon.isAnimationFinished();
+    switch (now)
+    {
+      case 'idle':
+        if (health > WINNING && icon.hasAnimation('winning')) icon.playAnimation('toWinning', 'winning');
+        else if (health < LOSING) icon.playAnimation('toLosing', 'losing');
+      case 'winning':
+        if (health < WINNING) icon.playAnimation('fromWinning', 'idle');
+      case 'losing':
+        if (health < DEATH && icon.hasAnimation('death')) icon.playAnimation('toDeath', 'death');
+        else if (health > LOSING) icon.playAnimation('fromLosing', 'idle');
+      case 'death':
+        if (health > DEATH) icon.playAnimation('fromDeath', 'losing');
+      case 'toWinning':
+        if (done) icon.playAnimation('winning', 'idle');
+      case 'toLosing':
+        if (done) icon.playAnimation('losing', 'idle');
+      case 'toDeath':
+        if (done) icon.playAnimation('death', 'losing');
+      case 'fromDeath':
+        if (done) icon.playAnimation('losing', 'idle');
+      case 'fromWinning':
+        if (done) icon.playAnimation('idle');
+      case 'fromLosing':
+        if (done) icon.playAnimation('idle');
+      default:
+        // A character is using its icon (Komi sings with hers).
+        if (done) icon.playAnimation('idle');
+    }
+  }
+
+  function updateIcon(icon:Dynamic, middle:Float, y:Float, isRight:Bool, health:Float):Void
+  {
+    iconState(icon, health);
+    if (busyIcon == icon) return;
+    if (!icon.hasAnimation('toDeath') && !icon.hasAnimation('animaniaReady'))
+    {
+      // The game loads the icons anew after a restart.
+      icon.autoUpdate = false;
+      setupIcon(icon);
+    }
+    bopIcon(icon, 0, 1 - Math.pow(0.01, FlxG.elapsed / 0.512));
+    icon.angle = MathUtil.smoothLerpPrecision(icon.angle, 0, FlxG.elapsed, 0.512);
+    icon.alpha = hudAlpha;
+    icon.flipX = false;
+    // The usual icons move against their offset, these along with it.
+    icon.x = (isRight ? middle - 20 : middle - (icon.width - 40)) + icon.iconOffset.x * 2;
+    var wave:Float = Math.cos((play.health - 1) * 2) * 15;
+    icon.y = y - icon.height / 2 + (Preferences.downscroll ? 20 - wave : wave - (flipped ? 30 : 10)) + icon.iconOffset.y * 2;
+    if (health < 0.25) icon.angle = (isRight ? 50 : -30) * (0.25 - health);
+  }
+
+  // --------------------------------------------------------------- ratings
+
+  static final BLOT_COLORS:Array<Int> = [0xFF6666FF, 0xFFFF66CC, 0xFFFFCC99, 0xFF66FF99, 0xFF66FF99];
+  static final BLOT_STEPS:Array<Int> = [50, 100, 200, 300];
+
+  var popups:Array<FunkinSprite> = [];
+  var secondBlot:Bool = false;
+  // Notes hit since the camera last came back, and their points.
+  var combo:Int = 0;
+  var comboPoints:Float = 0;
+
+  function clearPopups():Void
+  {
+    for (sprite in popups)
+    {
+      FlxTween.cancelTweensOf(sprite);
+      play.remove(sprite, true);
+      sprite.destroy();
+    }
+    popups = [];
+  }
+
+  function popup(prefix:String, x:Float, y:Float, size:Float, z:Int):FunkinSprite
+  {
+    var sprite = hudSprite(prefix);
+    sprite.scale.set(size, size);
+    sprite.updateHitbox();
+    sprite.x = x;
+    sprite.y = y;
+    sprite.zIndex = z;
+    popups.push(sprite);
+    return sprite;
+  }
+
+  public function showRating(rating:String):Void
+  {
+    clearPopups();
+    var broke:Bool = rating == 'fuck up';
+    var count:Int = Highscore.tallies.combo;
+    var beat:Float = Conductor.instance.beatLengthMs * 0.001;
+
+    // The original puts these in the stage, zooming half as much. This is
+    // where that ends up on the screen.
+    var camera = play.camGame;
+    var zoom:Float = 1 + (camera.zoom - 1) * 0.5;
+    var x:Float = FlxG.width * 0.474 + ratingShift[0] - camera.scroll.x * 0.85;
+    var y:Float = FlxG.height * 0.45 - 60 + ratingShift[1] - camera.scroll.y * 0.85;
+    x = FlxG.width / 2 + (x - FlxG.width / 2) * zoom;
+    y = FlxG.height / 2 + (y - FlxG.height / 2) * zoom;
+    // Never off the screen, whatever the camera does.
+    x = FlxMath.bound(x, 120, FlxG.width - 380);
+    y = FlxMath.bound(y, 40, FlxG.height - 380);
+
+    secondBlot = !secondBlot;
+    var blot = popup(secondBlot ? 'blot 2' : 'blot0', x - 3 * zoom, y + (secondBlot ? 3 : 18) * zoom, 0.6 * zoom, 10);
+    blot.color = broke ? FlxColor.GRAY : blotColor(count);
+
+    var word = popup(rating + '0', x - 38 * zoom, y + 88 * zoom, 0.55 * zoom, 11);
+    if (rating == 'good')
+    {
+      word.x += 10 * zoom;
+      word.y += 10 * zoom;
+    }
+
+    if (count >= 25) popup('combo0', x - 63 * zoom, y + 165 * zoom, 0.55 * zoom, 12);
+    if (count >= 15)
+    {
+      var text:String = StringTools.lpad('' + count, '0', 3);
+      var left:Float = x + 108 * zoom;
+      var top:Float = y + 177 * zoom;
+      var last:Float = 0;
+      for (i in 0...text.length)
+      {
+        // Every digit is a little bigger than the one before.
+        var size:Float = 0.45 + i * 0.1;
+        var number = popup(NUMBERS[Std.parseInt(text.charAt(i))] + '0', left, top, size * zoom, 13 + i);
+        top += i == 0 ? -number.height / 2 * size : last - number.height / 1.725 * size;
+        number.y = top;
+        last = number.height / 2 * size;
+        left += number.width * 0.75;
+      }
+    }
+    else
+    {
+      word.x += 50 * zoom;
+      word.y += 25 * zoom;
+    }
+
+    var perfect:Bool = Highscore.tallies.missed == 0 && Highscore.tallies.sick == Highscore.tallies.totalNotesHit;
+    for (sprite in popups)
+    {
+      if (sprite != blot)
+      {
+        if (broke) sprite.color = FlxColor.GRAY;
+        else if (perfect) sprite.color = FlxColor.interpolate(blot.color, FlxColor.WHITE, 0.75);
+      }
+      sprite.acceleration.y = 650 * zoom;
+      sprite.velocity.y = -FlxG.random.int(160, 175) * zoom;
+      sprite.velocity.x = -FlxG.random.int(0, 10);
+      sprite.angle = FlxG.random.int(-5, 5);
+      sprite.angularVelocity = FlxG.random.int(-10, 10);
+      sprite.scrollFactor.set(0, 0);
+      sprite.cameras = [play.camHUD];
+      play.add(sprite);
+      FlxTween.tween(sprite, {alpha: 0}, beat / 1.5, {ease: FlxEase.cubeOut, startDelay: beat * (broke ? 1.25 : 1)});
+    }
+    play.refresh();
+  }
+
+  function blotColor(count:Int):Int
+  {
+    var i:Int = 0;
+    while (i < 3 && count >= BLOT_STEPS[i]) i++;
+    var from:Int = i == 0 ? 0 : BLOT_STEPS[i - 1];
+    return FlxColor.interpolate(BLOT_COLORS[i], BLOT_COLORS[i + 1], FlxMath.bound((count - from) / (BLOT_STEPS[i] - from), 0, 1));
+  }
+
+  function countNote(event:Dynamic, missed:Bool):Void
+  {
+    if (!event.note.scoreable) return;
+    if (missed || event.isComboBreak)
+    {
+      combo = 0;
+      comboPoints = 0;
+      if (comboState != 'Break')
+      {
+        comboState = 'Break';
+        FlxTween.cancelTweensOf(fullCombo);
+        FlxTween.tween(fullCombo, {x: fullCombo.x - 150, angle: -95, alpha: 0}, 0.2);
+      }
+      if (missed && showsRatings && !bare && Highscore.tallies.combo > 1) showRating('fuck up');
+      return;
+    }
+    combo++;
+    comboPoints += event.score;
+    if (comboState == 'Break') return;
+    if (fullCombo.alpha == 0)
+    {
+      fullCombo.angle = -45;
+      fullCombo.alpha = 0.01;
+      FlxTween.tween(fullCombo, {angle: 0, alpha: 1}, 0.25);
+    }
+    if (['good', 'bad', 'shit'].indexOf(event.judgement) != -1) comboState = 'Normal';
+  }
+
+  /** Points for the combo, once the camera leaves the player. */
+  function payCombo():Void
+  {
+    if (combo > 7) play.songScore += Math.round(combo * (comboPoints / 150) - comboPoints / 150);
+    combo = 0;
+    comboPoints = 0;
+  }
+
+  // ---------------------------------------------------------------- camera
+
+  var looksAt:Int = 1;
+  var nudgeX:Float = 0;
+  var nudgeY:Float = 0;
+
+  function nudgeCamera(direction:Int):Void
+  {
+    var amount:Float = 50 / play.camGame.zoom * (play.stageZoom / 2);
+    nudgeX = direction == 0 ? -amount : (direction == 3 ? amount : 0);
+    nudgeY = direction == 1 ? amount : (direction == 2 ? -amount : 0);
+  }
+
+  // Slow drifting a stage may ask for.
+  public var driftX:Float = 0;
+  public var driftY:Float = 0;
+
+  // ------------------------------------------------- cinematic bars, angle
+
+  var bars:Array<FunkinSprite> = null;
+  var barTweens:Array<FlxTween> = [];
+
+  public function getUnderCamera():FlxCamera
+  {
+    return camUnder;
+  }
+
+  function needBars():Void
+  {
+    if (bars != null) return;
+    bars = [];
+    for (i in 0...2)
+    {
+      var bar = new FunkinSprite(-100, i == 0 ? -400 : FlxG.height).makeSolidColor(FlxG.width + 200, 400, 0xFF000000);
+      bar.cameras = [camUnder];
+      bar.scrollFactor.set(0, 0);
+      bar.zIndex = 5000;
+      play.add(bar);
+      bars.push(bar);
+    }
+  }
+
+  public function setBars(top:Float, bottom:Float, seconds:Float, topEase:Dynamic, bottomEase:Dynamic, ?bottomSeconds:Float):Void
+  {
+    needBars();
+    for (tween in barTweens) tween.cancel();
+    barTweens = [];
+    for (bar in bars) bar.visible = true;
+    if (seconds <= 0) bars[0].y = top - 400;
+    else
+      barTweens.push(FlxTween.tween(bars[0], {y: top - 400}, seconds, {ease: topEase}));
+    var time:Float = bottomSeconds == null ? seconds : bottomSeconds;
+    if (time <= 0) bars[1].y = FlxG.height - bottom;
+    else
+      barTweens.push(FlxTween.tween(bars[1], {y: FlxG.height - bottom}, time, {ease: bottomEase}));
+  }
+
+  var angleTween:FlxTween = null;
+
+  public function setAngle(angle:Float, seconds:Float, delay:Float, ease:Dynamic):Void
+  {
+    if (angleTween != null) angleTween.cancel();
+    angleTween = null;
+    if (seconds <= 0) play.camGame.angle = angle;
+    else
+      angleTween = FlxTween.tween(play.camGame, {angle: angle}, seconds, {startDelay: delay, ease: ease});
+  }
+
+  // Every ease by its name in the charts.
+  var eases:Map<String, Dynamic> = [
+    'sineIn' => FlxEase.sineIn, 'sineOut' => FlxEase.sineOut, 'sineInOut' => FlxEase.sineInOut,
+    'quadIn' => FlxEase.quadIn, 'quadOut' => FlxEase.quadOut, 'quadInOut' => FlxEase.quadInOut,
+    'cubeIn' => FlxEase.cubeIn, 'cubeOut' => FlxEase.cubeOut, 'cubeInOut' => FlxEase.cubeInOut,
+    'quartIn' => FlxEase.quartIn, 'quartOut' => FlxEase.quartOut, 'quartInOut' => FlxEase.quartInOut,
+    'quintIn' => FlxEase.quintIn, 'quintOut' => FlxEase.quintOut, 'quintInOut' => FlxEase.quintInOut,
+    'expoIn' => FlxEase.expoIn, 'expoOut' => FlxEase.expoOut, 'expoInOut' => FlxEase.expoInOut,
+    'circIn' => FlxEase.circIn, 'circOut' => FlxEase.circOut, 'circInOut' => FlxEase.circInOut,
+    'backIn' => FlxEase.backIn, 'backOut' => FlxEase.backOut, 'backInOut' => FlxEase.backInOut,
+    'bounceIn' => FlxEase.bounceIn, 'bounceOut' => FlxEase.bounceOut, 'bounceInOut' => FlxEase.bounceInOut,
+    'elasticIn' => FlxEase.elasticIn, 'elasticOut' => FlxEase.elasticOut, 'elasticInOut' => FlxEase.elasticInOut,
+    'smoothStepIn' => FlxEase.smoothStepIn, 'smoothStepOut' => FlxEase.smoothStepOut, 'smoothStepInOut' => FlxEase.smoothStepInOut,
+    'smootherStepIn' => FlxEase.smootherStepIn, 'smootherStepOut' => FlxEase.smootherStepOut, 'smootherStepInOut' => FlxEase.smootherStepInOut
+  ];
+
+  public function getEase(name:String, ?direction:String):Dynamic
+  {
+    if (name == null || name == 'linear' || name == 'INSTANT') return FlxEase.linear;
+    if (name == 'classicLerp') return FlxEase.expoOut;
+    var full:String = name + (direction == null ? '' : direction);
+    return eases.exists(full) ? eases.get(full) : (eases.exists(name) ? eases.get(name) : FlxEase.linear);
+  }
+
+  /** A black or coloured sheet over the stage but below the HUD. */
+  public function makeSheet(color:Int, alpha:Float, overHud:Bool):FunkinSprite
+  {
+    var sheet = new FunkinSprite(-100, -100).makeSolidColor(FlxG.width + 200, FlxG.height + 200, color);
+    sheet.scrollFactor.set(0, 0);
+    sheet.cameras = [overHud ? play.camCutscene : camUnder];
+    sheet.zIndex = 9000;
+    sheet.alpha = alpha;
+    play.add(sheet);
+    play.refresh();
+    return sheet;
+  }
+
+  // -------------------------------------------------------------- modchart
+
+  // [player, opponent], each with the amounts of its effects.
+  var mods:Array<Dynamic> = [];
+  // Running changes: [side, name, lane, from, to, start, length, ease]
+  var changes:Array<Dynamic> = [];
+  // What was last added to every arrow and strumline.
+  var arrowX:Array<Array<Float>> = [];
+  var arrowY:Array<Array<Float>> = [];
+  var lineX:Array<Float> = [0, 0];
+  var lineY:Array<Float> = [0, 0];
+  var usesMods:Bool = false;
+
+  function resetModchart():Void
+  {
+    if (arrowX.length == 2 && usesMods)
+    {
+      // Take back what was added.
+      for (side in 0...2)
+      {
+        var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+        line.x -= lineX[side];
+        line.y -= lineY[side];
+        line.alpha = 1;
+        line.setNoteSpacing(line.noteSpacingScale);
+      }
+    }
+    mods = [];
+    changes = [];
+    arrowX = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    arrowY = [[0, 0, 0, 0], [0, 0, 0, 0]];
+    lineX = [0, 0];
+    lineY = [0, 0];
+    usesMods = false;
+    for (side in 0...2)
+    {
+      mods.push([
+        'xOffset' => 0.0, 'yOffset' => 0.0, 'alpha' => 1.0, 'scale' => 1.0, 'tanWave' => 0.0, 'bump' => 0.0, 'zigzag' => 0.0,
+        'tipsy' => 0.0, 'tipsySize' => 24.0, 'tipsySpeed' => 1.0, 'tipToe' => 0.0, 'tipToeSize' => 24.0,
+        'laneY' => [0.0, 0.0, 0.0, 0.0], 'laneAlpha' => [1.0, 1.0, 1.0, 1.0], 'shake' => [0.0, 0.0, 0.0, 0.0]
+      ]);
+    }
+  }
+
+  /** `side` is 0 for the player and 1 for the opponent; `lane` is -1 for all. */
+  public function setMod(side:Int, name:String, value:Dynamic, ?lane:Int):Void
+  {
+    usesMods = true;
+    changes = changes.filter(function(c) { return !(c[0] == side && c[1] == name && (lane == null || c[2] == lane)); });
+    writeMod(side, name, lane == null ? -1 : lane, value);
+  }
+
+  function writeMod(side:Int, name:String, lane:Int, value:Float):Void
+  {
+    if (name == 'laneY' || name == 'laneAlpha' || name == 'shake')
+    {
+      var list = mods[side].get(name);
+      for (i in 0...4) if (lane == -1 || lane == i) list[i] = value;
+    }
+    else
+      mods[side].set(name, value);
+  }
+
+  function readMod(side:Int, name:String, lane:Int):Float
+  {
+    var value = mods[side].get(name);
+    if (name == 'laneY' || name == 'laneAlpha' || name == 'shake') return value[lane == -1 ? 0 : lane];
+    return value;
+  }
+
+  /** Changes an effect over time; `start` and `length` are in milliseconds of the song. */
+  public function easeMod(side:Int, name:String, value:Float, start:Float, length:Float, ease:Dynamic, ?lane:Int):Void
+  {
+    usesMods = true;
+    var which:Int = lane == null ? -1 : lane;
+    changes.push([side, name, which, null, value, start, Math.max(1, length), ease == null ? FlxEase.linear : ease]);
+  }
+
+  // Hold notes let the arrows behind them shine through.
+  function updateHolds():Void
+  {
+    for (line in [play.playerStrumline, play.opponentStrumline])
+    {
+      for (hold in line.holdNotes.members) if (hold != null && hold.alive && hold.alpha == 1) hold.alpha = 0.8;
+    }
+  }
+
+  function updateModchart():Void
+  {
+    if (!usesMods) return;
+    var now:Float = Conductor.instance.songPosition;
+    var left:Array<Dynamic> = [];
+    for (change in changes)
+    {
+      if (now < change[5])
+      {
+        left.push(change);
+        continue;
+      }
+      if (change[3] == null) change[3] = readMod(change[0], change[1], change[2]);
+      var t:Float = FlxMath.bound((now - change[5]) / change[6], 0, 1);
+      writeMod(change[0], change[1], change[2], change[3] + (change[4] - change[3]) * change[7](t));
+      if (t < 1) left.push(change);
+    }
+    changes = left;
+
+    var time:Float = now * 0.001;
+    for (side in 0...2)
+    {
+      var m = mods[side];
+      var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+      line.x += m.get('xOffset') - lineX[side];
+      line.y += m.get('yOffset') - lineY[side];
+      lineX[side] = m.get('xOffset');
+      lineY[side] = m.get('yOffset');
+
+      // Puts all arrows where they belong before anything is added.
+      line.setNoteSpacing(line.noteSpacingScale);
+      var style:Float = line.noteStyle.getStrumlineScale() * line.strumlineScale.x;
+      for (lane in 0...4)
+      {
+        var arrow = line.getByIndex(lane);
+        var x:Float = 0;
+        var y:Float = m.get('laneY')[lane];
+        if (m.get('tipsy') != 0) y += m.get('tipsy') * m.get('tipsySize') * Math.cos(time * 2.4 * m.get('tipsySpeed') + lane * 1.8);
+        if (m.get('tipToe') != 0) y += m.get('tipToe') * m.get('tipToeSize') * (lane % 2 == 0 ? 1 : -1) * Math.sin(time * 3);
+        if (m.get('shake')[lane] != 0)
+        {
+          x += FlxG.random.float(-20, 20) * m.get('shake')[lane];
+          y += FlxG.random.float(-20, 20) * m.get('shake')[lane];
+        }
+        arrow.x += x;
+        arrow.y += y;
+        arrowX[side][lane] = x;
+        arrowY[side][lane] = y;
+        arrow.scale.set(style * m.get('scale'), style * m.get('scale'));
+        if (m.get('alpha') != 1 || m.get('laneAlpha')[lane] != 1 || arrowFaded[side]) arrow.alpha = m.get('alpha') * m.get('laneAlpha')[lane];
+      }
+      arrowFaded[side] = m.get('alpha') != 1 || m.get('laneAlpha')[0] != 1 || m.get('laneAlpha')[3] != 1;
+
+      for (note in line.notes.members)
+      {
+        if (note == null || !note.alive) continue;
+        var lane:Int = note.direction % 4;
+        note.x = line.x + line.getXPos(lane) - (note.width - 104) / 2 - 2 + arrowX[side][lane] + wave(m, note.strumTime - now, time);
+        note.yOffset = arrowY[side][lane];
+        if (arrowFaded[side]) note.alpha = m.get('alpha') * m.get('laneAlpha')[lane];
+      }
+      for (hold in line.holdNotes.members)
+      {
+        if (hold == null || !hold.alive) continue;
+        var lane:Int = hold.noteDirection % 4;
+        var ahead:Float = Math.max(0, hold.strumTime - now);
+        hold.x = line.x + line.getXPos(lane) + 52 - hold.width / 2 + arrowX[side][lane] + wave(m, ahead, time);
+        hold.yOffset = arrowY[side][lane];
+        if (arrowFaded[side] && !hold.missedNote) hold.alpha = 0.8 * m.get('alpha') * m.get('laneAlpha')[lane];
+      }
+    }
+  }
+
+  var arrowFaded:Array<Bool> = [false, false];
+
+  // How far a note that is `ahead` ms away swings to the side.
+  function wave(m:Dynamic, ahead:Float, time:Float):Float
+  {
+    var x:Float = 0;
+    if (ahead <= 0) return 0;
+    // The closer, the straighter, so that notes always meet their arrow.
+    var near:Float = Math.min(1, ahead / 400);
+    if (m.get('tanWave') != 0) x += m.get('tanWave') * 46 * Math.sin(ahead * 0.0075 + time * 2) * near;
+    if (m.get('bump') != 0) x += m.get('bump') * 14 * Math.sin(ahead * 0.012) * near;
+    if (m.get('zigzag') != 0) x += m.get('zigzag') * 112 * (Math.abs(((ahead / 300) % 2) - 1) * 2 - 1) * near;
+    return x;
+  }
+
+  /** Moves a whole strumline by `x` and `y`, to this size and opacity. */
+  public function tweenLine(side:Int, x:Float, y:Float, alpha:Float, size:Float, seconds:Float, ease:Dynamic):Void
+  {
+    var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+    FlxTween.tween(line, {x: line.x + x, y: line.y + y}, seconds, {ease: ease});
+    FlxTween.num(line.alpha, alpha, seconds, {ease: ease}, function(value) { line.alpha = value; });
+    var from:Float = line.strumlineScale.x;
+    if (from != size) FlxTween.num(from, size, seconds, {ease: ease}, function(value) { resizeLine(side, value); });
+  }
+
+  // Where the strumlines were at first: [x, y]
+  var linePlaces:Array<Array<Float>> = [];
+
+  public function resetLines():Void
+  {
+    for (side in 0...2)
+    {
+      var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+      FlxTween.cancelTweensOf(line);
+      resizeLine(side, 1);
+      line.setPosition(linePlaces[side][0], linePlaces[side][1]);
+      lineX[side] = 0;
+      lineY[side] = 0;
+      line.alpha = 1;
+    }
+  }
+
+  public function resizeLine(side:Int, size:Float):Void
+  {
+    var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+    line.strumlineScale.set(size, size);
+  }
+
+  // ---------------------------------------------------------------- events
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    away = false;
+    if (!ready()) return;
+    if (quiet && play.isInCountdown)
+    {
+      // The song starts without counting.
+      quiet = false;
+      if (bare) Countdown.skipCountdown(); else Countdown.stopCountdown();
+    }
+    if (play.isPlayerDying && leaving) updateHud();
+    if (play.isGamePaused || play.isPlayerDying) return;
+    holdNotes(event.elapsed);
+    // Fading in, the arrows go back to their usual place.
+    if (!usesMods && !bare && Conductor.instance.songPosition < 1000)
+    {
+      for (line in [play.playerStrumline, play.opponentStrumline]) line.setNoteSpacing(line.noteSpacingScale);
+    }
+    nudgeX = MathUtil.smoothLerpPrecision(nudgeX, 0, event.elapsed, 1);
+    nudgeY = MathUtil.smoothLerpPrecision(nudgeY, 0, event.elapsed, 1);
+    FlxG.camera.targetOffset.set(nudgeX + driftX, nudgeY + driftY);
+    if (wantsRating != null)
+    {
+      if (showsRatings && !bare) showRating(wantsRating);
+      wantsRating = null;
+    }
+    updateHud();
+    updateModchart();
+    updateHolds();
+    updateZoomed();
+  }
+
+  override function onSongEvent(event):Void
+  {
+    super.onSongEvent(event);
+    if (!ready() || event.eventData.eventKind != 'FocusCamera') return;
+    // Characters may have moved or been swapped.
+    applyFocus();
+    applySpeed();
+    var value = event.eventData.value;
+    var target:Int = value == null ? 0 : (value.char == null ? 0 : Std.int(value.char));
+    if (looksAt == 0 && target != 0) payCombo();
+    looksAt = target;
+  }
+
+  override function onNoteHit(event):Void
+  {
+    super.onNoteHit(event);
+    if (!ready() || event.eventCanceled) return;
+    var data = event.note.noteData;
+    var mine:Bool = data.getMustHitNote();
+    if (SILENT.indexOf(event.note.kind) == -1)
+    {
+      holding[mine ? 0 : 1] = data.length > 0 ? event.note.strumTime + data.length : 0;
+      if ((looksAt == 0 && mine) || (looksAt == 1 && !mine) || looksAt == 2) nudgeCamera(data.getDirection());
+      if (!mine && FlxG.random.bool(60))
+      {
+        play.opponentStrumline.playNoteSplash(data.getDirection());
+        if (play.health > 0.4) play.health -= 0.017;
+      }
+    }
+    if (mine)
+    {
+      countNote(event, false);
+      if (event.note.scoreable) wantsRating = ['sick', 'good', 'bad', 'shit'].indexOf(event.judgement) == -1 ? 'sick' : event.judgement;
+    }
+  }
+
+  // Songs can hide the ratings for a while.
+  public var showsRatings:Bool = true;
+  // The tallies are only right once the event is over.
+  var wantsRating:String = null;
+
+  override function onNoteMiss(event):Void
+  {
+    super.onNoteMiss(event);
+    if (!ready() || event.eventCanceled || !event.note.noteData.getMustHitNote()) return;
+    if (SILENT.indexOf(event.note.kind) == -1) countNote(event, true);
+  }
+
+  override function onNoteHoldDrop(event):Void
+  {
+    super.onNoteHoldDrop(event);
+    if (event.holdNote != null && event.holdNote.noteData.getMustHitNote()) holding[0] = 0;
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!ready()) return;
+    if (event.beat % (flipped ? 4 : 1) == 0)
+    {
+      for (icon in [play.iconP1, play.iconP2]) if (busyIcon != icon) bopIcon(icon, 0.2, 0);
+    }
+    if (comboState == 'Break' || fullCombo.alpha < 1) return;
+    fullCombo.scale.set(0.825, 0.825);
+    FlxTween.tween(fullCombo.scale, {x: 0.9, y: 0.9}, Conductor.instance.beatLengthMs / 2000);
+  }
+
+  // ----------------------------------------------------------------- holds
+
+  // Until when each side holds its note: [player, opponent]
+  var holding:Array<Float> = [0, 0];
+
+  // Characters keep singing for as long as a note is held.
+  function holdNotes(elapsed:Float):Void
+  {
+    if (play.currentStage == null) return;
+    for (side in 0...2)
+    {
+      if (Conductor.instance.songPosition >= holding[side]) continue;
+      var singer = side == 0 ? play.currentStage.getBoyfriend() : play.currentStage.getDad();
+      if (singer == null || !singer.isSinging() || singer.getCurrentAnimation().indexOf('miss') != -1) continue;
+      if (singer.holdTimer > 0) singer.holdTimer = 0;
+      // These two repeat the beginning of their animations instead of freezing.
+      if (singer.characterId.indexOf('komi') == -1 && singer.characterId.indexOf('tadano') == -1) continue;
+      var now = singer.animation.curAnim;
+      if (now != null && now.curFrame >= 2) singer.playAnimation(singer.getCurrentAnimation(), true);
+    }
+  }
+
+  // ------------------------------------------------------------- countdown
+
+  // Set by songs that begin without a countdown.
+  public var quiet:Bool = false;
+  // The game over screen of Phone Call sends the HUD away.
+  var leaving:Bool = false;
+
+  public function sendHudAway(shift:Float):Void
+  {
+    leaving = true;
+    tweenHud(0, shift, 1.75, FlxEase.smootherStepIn);
+    FlxTween.cancelTweensOf(fullCombo);
+    FlxTween.tween(fullCombo, {alpha: 0}, 1);
+    clearPopups();
+  }
+
+  var countSprite:FunkinSprite = null;
+
+  override function onCountdownStep(event):Void
+  {
+    super.onCountdownStep(event);
+    if (!ready()) return;
+    // The note styles have the sounds, but no pictures.
+    if (event.step == CountdownStep.THREE) showCount('3', null);
+    else if (event.step == CountdownStep.TWO) showCount('2', null);
+    else if (event.step == CountdownStep.ONE) showCount('1', null);
+    else if (event.step == CountdownStep.GO) showCount('go', null);
+  }
+
+  override function onCountdownEnd(event):Void
+  {
+    super.onCountdownEnd(event);
+    if (ready()) showCount('after', null);
+  }
+
+  /** The animated countdown; `step` is '3', '2', '1', 'go' or 'after'. Silent without a `suffix`. */
+  public function showCount(step:String, suffix:Null<String>):Void
+  {
+    if (step == 'after')
+    {
+      if (countSprite == null) return;
+      var old = countSprite;
+      countSprite = null;
+      FlxTween.tween(old, {alpha: 0, angle: FlxG.random.sign() * 30}, Conductor.instance.beatLengthMs / 2000, {
+        ease: FlxEase.backIn,
+        onComplete: function(_) { play.remove(old, true); old.destroy(); }
+      });
+      FlxTween.tween(old.scale, {x: 0, y: 0}, Conductor.instance.beatLengthMs / 1800, {ease: FlxEase.backIn});
+      return;
+    }
+    if (countSprite != null)
+    {
+      play.remove(countSprite, true);
+      countSprite.destroy();
+    }
+    countSprite = FunkinSprite.createSparrow(0, 0, 'ui/countdown/COUNTDOWN');
+    countSprite.animation.addByPrefix('count', 'count' + step, 24, false);
+    countSprite.animation.play('count');
+    countSprite.scale.set(0.6, 0.6);
+    countSprite.updateHitbox();
+    countSprite.screenCenter();
+    if (step == '3' || step == '1') countSprite.x += 30;
+    // Next to the parents, not in front of them.
+    if (play.currentStage != null && ('' + play.currentStage.id).indexOf('animania-xMasCityMallAmTake') == 0) countSprite.x -= 280;
+    countSprite.scrollFactor.set(0, 0);
+    countSprite.cameras = [camUnder];
+    countSprite.zIndex = 6000;
+    play.add(countSprite);
+    play.refresh();
+    if (suffix != null) FunkinSound.playOnce(Paths.sound('animania/countdown/' + (step == 'go' ? 'introGo' : 'intro' + step) + suffix));
+  }
+}

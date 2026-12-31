@@ -1,0 +1,469 @@
+{
+ "version": "1.0.3",
+ "name": "Service Enterance (AmTake)",
+ "cameraZoom": 0.46,
+ "directory": "shared",
+ "characters": {
+  "bf": {
+   "zIndex": 22,
+   "position": [
+    1110,
+    900
+   ],
+   "cameraOffsets": [
+    -250,
+    -200
+   ]
+  },
+  "dad": {
+   "zIndex": 23,
+   "position": [
+    130,
+    885
+   ],
+   "cameraOffsets": [
+    100,
+    -150
+   ]
+  },
+  "gf": {
+   "zIndex": -19,
+   "position": [
+    1870,
+    490
+   ],
+   "cameraOffsets": [
+    0,
+    -50
+   ]
+  }
+ },
+ "props": [
+  {
+   "danceEvery": 0,
+   "zIndex": -1,
+   "position": [
+    -1250,
+    -750
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "skybox",
+   "isPixel": false,
+   "scroll": [
+    0.5,
+    0.5
+   ],
+   "assetPath": "stages/serviceEnterance/skybox",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 2,
+   "position": [
+    -1700,
+    -1300
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "skyboxCity",
+   "isPixel": false,
+   "scroll": [
+    0.6,
+    0.7
+   ],
+   "startingAnimation": "doug",
+   "assetPath": "stages/serviceEnterance/city far",
+   "animType": "animateatlas",
+   "animations": [
+    {
+     "name": "doug",
+     "looped": true,
+     "prefix": "city far",
+     "offsets": [
+      0,
+      0
+     ],
+     "animType": "symbol"
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 3,
+   "alpha": 0.4,
+   "position": [
+    -1400,
+    -50
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "bgMist1",
+   "isPixel": false,
+   "scroll": [
+    0.8,
+    0.8
+   ],
+   "assetPath": "stages/serviceEnterance/bg_mist",
+   "blend": "add",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 9,
+   "position": [
+    -1320,
+    -350
+   ],
+   "name": "bulbb",
+   "startingAnimation": "doug",
+   "scroll": [
+    0.9,
+    0.9
+   ],
+   "assetPath": "stages/serviceEnterance/pillar",
+   "animType": "animateatlas",
+   "animations": [
+    {
+     "name": "doug",
+     "prefix": "pillar",
+     "offsets": [
+      0,
+      0
+     ],
+     "animType": "symbol"
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 15,
+   "position": [
+    -1595,
+    -1580
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "name": "stageBG",
+   "isPixel": false,
+   "scroll": [
+    0.95,
+    0.95
+   ],
+   "assetPath": "stages/serviceEnterance/bg",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 900,
+   "position": [
+    -500,
+    -200
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 0,
+   "name": "holygrad",
+   "isPixel": false,
+   "scroll": [
+    0,
+    0
+   ],
+   "assetPath": "stages/serviceEnterance/holygrad",
+   "blend": "overlay",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 20,
+   "position": [
+    1370,
+    -205
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "vendingLight",
+   "isPixel": false,
+   "scroll": [
+    0.95,
+    0.95
+   ],
+   "assetPath": "stages/serviceEnterance/vending_machine_lights",
+   "blend": "add",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 30,
+   "position": [
+    400,
+    520
+   ],
+   "name": "fgBoxes",
+   "startingAnimation": "y",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/serviceEnterance/fg boxes",
+   "animType": "animateatlas",
+   "animations": [
+    {
+     "name": "y",
+     "looped": true,
+     "prefix": "ass",
+     "offsets": [
+      0,
+      0
+     ],
+     "animType": "framelabel"
+    }
+   ]
+  },
+  {
+   "danceEvery": 1,
+   "zIndex": 22,
+   "position": [
+    -1650,
+    270
+   ],
+   "name": "rain",
+   "startingAnimation": "y",
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/serviceEnterance/rain spritemap",
+   "animType": "animateatlas",
+   "animations": [
+    {
+     "name": "y",
+     "looped": true,
+     "prefix": "rain spritemap",
+     "offsets": [
+      0,
+      0
+     ],
+     "animType": "symbol"
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 35,
+   "position": [
+    -1450,
+    500
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "alpha": 1,
+   "name": "fgMist",
+   "isPixel": false,
+   "scroll": [
+    1.2,
+    1.2
+   ],
+   "assetPath": "stages/serviceEnterance/fg_mist",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 37,
+   "position": [
+    -1500,
+    500
+   ],
+   "scale": [
+    1,
+    1.25
+   ],
+   "name": "fgOverlay",
+   "isPixel": false,
+   "scroll": [
+    1.0,
+    1.0
+   ],
+   "assetPath": "stages/serviceEnterance/bottom_overlay",
+   "blend": "multiply",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 100,
+   "position": [
+    -2400,
+    -250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "fgRedOverlay",
+   "isPixel": false,
+   "scroll": [
+    1.1,
+    1.1
+   ],
+   "assetPath": "stages/serviceEnterance/red_stuff",
+   "animType": "sparrow",
+   "animations": []
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 9,
+   "position": [
+    0,
+    250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "phillyCars",
+   "isPixel": false,
+   "scroll": [
+    0.9,
+    1
+   ],
+   "alpha": 1,
+   "assetPath": "stages/serviceEnterance/bg_cars_assets",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "name": "car1",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car1",
+     "frameRate": 24,
+     "flipX": false,
+     "flipY": false
+    },
+    {
+     "name": "car2",
+     "prefix": "car2",
+     "frameRate": 24,
+     "flipX": false,
+     "flipY": false,
+     "offsets": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "car3",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car3",
+     "frameRate": 24,
+     "flipX": false,
+     "flipY": false
+    },
+    {
+     "name": "car4",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car4",
+     "frameRate": 24,
+     "flipX": false,
+     "flipY": false
+    }
+   ]
+  },
+  {
+   "danceEvery": 0,
+   "zIndex": 8,
+   "position": [
+    0,
+    250
+   ],
+   "scale": [
+    1,
+    1
+   ],
+   "name": "phillyCars2",
+   "isPixel": false,
+   "scroll": [
+    0.9,
+    1
+   ],
+   "alpha": 0.5,
+   "assetPath": "stages/serviceEnterance/bg_cars_assets",
+   "animType": "sparrow",
+   "animations": [
+    {
+     "name": "car1",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car1",
+     "frameRate": 24,
+     "flipX": true,
+     "flipY": false
+    },
+    {
+     "name": "car2",
+     "prefix": "car2",
+     "frameRate": 24,
+     "flipX": true,
+     "flipY": false,
+     "offsets": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "car3",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car3",
+     "frameRate": 24,
+     "flipX": true,
+     "flipY": false
+    },
+    {
+     "name": "car4",
+     "offsets": [
+      0,
+      0
+     ],
+     "prefix": "car4",
+     "frameRate": 24,
+     "flipX": true,
+     "flipY": false
+    }
+   ]
+  }
+ ]
+}

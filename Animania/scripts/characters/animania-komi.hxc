@@ -1,0 +1,62 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiSparrowCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaKomiCharacter extends MultiSparrowCharacter
+{
+  public function new()
+  {
+    super('animania-komi');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      default:
+        playSingAnimation(direction, false, '');
+    }
+  }
+
+  static final TURNED:Array<String> = ['right', 'down', 'up', 'left'];
+  var iconReady:Bool = false;
+
+  override function onNoteMiss(event):Void {}
+
+  override function playSingAnimation(direction, miss:Bool = false, ?suffix:String = ''):Void
+  {
+    super.playSingAnimation(direction, miss, suffix);
+    var state = PlayState.instance;
+    if (state == null || state.iconP2 == null || Conductor.instance.currentBeat >= 168) return;
+    var icon = state.iconP2;
+    if (!iconReady)
+    {
+      iconReady = true;
+      for (i in 0...4)
+      {
+        icon.animation.addByPrefix('sing' + i, TURNED[i] + '0', 24, false);
+        icon.animation.addByPrefix('singlow' + i, 'alt ' + TURNED[i] + '0', 24, false);
+      }
+    }
+    var name:String = (state.health > 1.5 ? 'singlow' : 'sing') + Std.int(direction);
+    if (icon.hasAnimation(name)) icon.playAnimation(name, null, true);
+  }
+}

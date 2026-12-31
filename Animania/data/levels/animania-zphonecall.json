@@ -1,0 +1,40 @@
+{
+ "version": "1.0.1",
+ "name": "KOMI CAN'T COMMUNICATE",
+ "titleAsset": "storymenu/titles/animania-extras",
+ "background": "#794F92",
+ "visible": true,
+ "props": [
+  {
+   "assetPath": "storymenu/props/amtake/extras/BF_STANDART_MENU",
+   "scale": 0.75,
+   "offsets": [
+    145,
+    120
+   ],
+   "animations": [
+    {
+     "name": "idle",
+     "prefix": "bf idle",
+     "frameRate": 24,
+     "offsets": [
+      0,
+      0
+     ]
+    },
+    {
+     "name": "confirm",
+     "prefix": "bf confirm",
+     "offsets": [
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "songs": [
+  "animania-phone-call",
+  "animania-manager"
+ ]
+}

@@ -1,0 +1,386 @@
+{
+ "version": "1.0.1",
+ "name": "Boyfriend (Christmas)",
+ "assetPath": "shared:characters/amtake/bf/bf-xmas",
+ "renderType": "multianimateatlas",
+ "singTime": 6.0,
+ "flipX": true,
+ "offsets": [
+  0.0,
+  12.5
+ ],
+ "cameraOffsets": [
+  150.0,
+  -212.5
+ ],
+ "atlasSettings": {},
+ "healthIcon": {
+  "id": "animania-bf",
+  "offsets": [
+   10,
+   -10
+  ]
+ },
+ "death": {
+  "cameraOffsets": [
+   -150,
+   175
+  ],
+  "cameraZoom": 1.1
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss",
+   "prefix": "miss left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss",
+   "prefix": "miss down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss",
+   "prefix": "miss up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss",
+   "prefix": "miss right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "xmas left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "xmas down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "xmas up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "xmas right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss-alt",
+   "prefix": "miss xmas left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss-alt",
+   "prefix": "miss xmas down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss-alt",
+   "prefix": "miss xmas up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss-alt",
+   "prefix": "miss xmas right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "snowballed",
+   "prefix": "eggnog animation",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "dodge1",
+   "prefix": "dodge 1",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "dodge2",
+   "prefix": "dodge 2",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "dodge3",
+   "prefix": "dodge 3",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "pre attack",
+   "prefix": "pre attack",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "attack",
+   "prefix": "attack",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 36,
+   "animType": "framelabel"
+  },
+  {
+   "name": "parry",
+   "prefix": "parry",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "left hit",
+   "prefix": "left hit",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "right hit",
+   "prefix": "right hit",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "fuck you",
+   "prefix": "fuck you",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "hey",
+   "prefix": "hey",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "firstDeath",
+   "prefix": "first",
+   "offsets": [
+    43,
+    146
+   ],
+   "looped": false,
+   "assetPath": "shared:characters/amtake/bf/bf-xmas-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathLoop",
+   "prefix": "loop",
+   "offsets": [
+    43,
+    146
+   ],
+   "looped": true,
+   "assetPath": "shared:characters/amtake/bf/bf-xmas-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathConfirm",
+   "prefix": "confirm",
+   "offsets": [
+    43,
+    146
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "assetPath": "shared:characters/amtake/bf/bf-xmas-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "firstDeath-wh",
+   "prefix": "start-wh",
+   "offsets": [
+    875,
+    1722
+   ],
+   "looped": false,
+   "assetPath": "shared:characters/amtake/week5/bf-xmas-wh-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathLoop-wh",
+   "prefix": "loop-wh",
+   "offsets": [
+    875,
+    1722
+   ],
+   "looped": true,
+   "assetPath": "shared:characters/amtake/week5/bf-xmas-wh-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathConfirm-wh",
+   "prefix": "confirm-wh",
+   "offsets": [
+    875,
+    1722
+   ],
+   "looped": false,
+   "assetPath": "shared:characters/amtake/week5/bf-xmas-wh-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathConfirm-wh-loop",
+   "prefix": "confirm-wh",
+   "offsets": [
+    875,
+    1722
+   ],
+   "looped": true,
+   "frameIndices": [
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69
+   ],
+   "assetPath": "shared:characters/amtake/week5/bf-xmas-wh-death",
+   "renderType": "animateatlas",
+   "animType": "framelabel"
+  }
+ ]
+}

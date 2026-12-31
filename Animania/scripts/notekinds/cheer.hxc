@@ -1,0 +1,10 @@
+import funkin.play.notes.notekind.NoteKind;
+
+// What it does is up to the character that sings it.
+class AnimaniaCheerNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super('cheer', 'Animania: Cheer / laugh');
+  }
+}

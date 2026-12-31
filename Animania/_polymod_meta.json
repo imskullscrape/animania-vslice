@@ -1,0 +1,14 @@
+{
+ "title": "Animania! (V-Slice)",
+ "id": "animania-vslice",
+ "description": "Animania! 0.6.0 as a V-Slice mod: Week 1, Week 5, Phone Call and Manager, with their stages, HUD and mechanics.",
+ "contributors": [
+  {
+   "name": "Animania! Team (AmTake)",
+   "role": "Original mod"
+  }
+ ],
+ "api_version": "0.8.6",
+ "mod_version": "0.6.0",
+ "license": "All rights belong to the Animania! team"
+}

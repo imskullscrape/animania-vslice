@@ -1,0 +1,130 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaCocoaSong extends Song
+{
+  public function new()
+  {
+    super('animania-cocoa');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    game = null;
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  var sheet:FunkinSprite = null;
+
+  function begin():Void {}
+
+  function countdown(event, first:Bool):Void
+  {
+    core().scriptSet('quiet', true);
+    game.camHUD.alpha = 0;
+    var spot = game.currentStage.getGirlfriend().cameraFocusPoint;
+    game.tweenCameraToPosition(spot.x, spot.y, 0);
+    game.tweenCameraZoom(1.4, 0, false);
+    var beat:Float = beatTime();
+    new FlxTimer().start(beat, function(_) { if (active()) game.tweenCameraZoom(1.2, beat * 4, false, FlxEase.cubeOut); });
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    if (sheet != null) sheet.alpha = 0;
+    game.playerStrumline.alpha = 1;
+    game.opponentStrumline.alpha = 1;
+    FlxTween.cancelTweensOf(game.playerStrumline);
+    FlxTween.cancelTweensOf(game.opponentStrumline);
+    core().scriptCall('resetLines');
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active()) return;
+    var side:Float = FlxG.width / 10 - 20;
+    switch (event.beat)
+    {
+      case 12:
+        FlxTween.tween(game.camHUD, {alpha: 1}, beatTime(), {ease: FlxEase.cubeOut});
+        game.cancelCameraZoomTween();
+        game.currentCameraZoom = game.stageZoom;
+      case 146:
+        core().scriptCall('tweenLine', [1, -40, 0, 0.75, 0.95, 1.75, FlxEase.sineOut]);
+        core().scriptCall('tweenLine', [0, -side, 0, 1, 1.05, 1.55, FlxEase.backOut]);
+      case 184:
+        core().scriptCall('tweenLine', [1, 40, 0, 1, 1, 4.65, FlxEase.backOut]);
+        core().scriptCall('tweenLine', [0, side, 0, 1, 1, 4.45, FlxEase.cubeOut]);
+      case 256:
+        // Night falls before Eggnog.
+        if (!PlayStatePlaylist.isStoryMode) return;
+        sheet = core().scriptCall('makeSheet', [0xFF000000, 0, true]);
+        FlxTween.tween(sheet, {alpha: 1}, 4, {ease: FlxEase.sineOut});
+      default:
+    }
+  }
+}

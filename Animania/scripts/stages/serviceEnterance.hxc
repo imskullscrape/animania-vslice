@@ -1,0 +1,320 @@
+import flixel.addons.display.FlxBackdrop;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.shaders.AdjustColorShader;
+import funkin.graphics.shaders.DropShadowShader;
+import funkin.graphics.shaders.RuntimeRainShader;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.character.CharacterType;
+import funkin.play.stage.Stage;
+import funkin.util.FlxTweenUtil;
+
+class AnimaniaServiceEntranceStage extends Stage
+{
+  public function new()
+  {
+    super('animania-serviceEnterance');
+  }
+
+  // What AnimaniaCore needs to know about this stage.
+  public function getAnimaniaInfo():Dynamic
+  {
+    return {
+      // Where the camera looks at each character.
+      focus: {bf: [650, 375], dad: [350, 350], gf: [700, -750]},
+      // Where ratings appear, relative to the usual place.
+      ratings: [0, 0],
+      speed: 1,
+      pauseMusic: '-amtake1',
+      // Props that zoom less than the camera: [name, how much, zoom at which they have their own size]
+      zoom: [
+        ['skybox', 0.6, 0.7],
+        ['holygrad', 0.5, 1],
+        ['fgOverlay', 0.4, 0.5]
+      ]
+    };
+  }
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  // The rim light is an outline; `strength` fades it out.
+  function setRim(rim:DropShadowShader, color:Int, strength:Float):Void
+  {
+    if (rim == null) return;
+    var r:Int = Std.int(((color >> 16) & 255) * strength);
+    var g:Int = Std.int(((color >> 8) & 255) * strength);
+    var b:Int = Std.int((color & 255) * strength);
+    rim.color = 0xFF000000 | (r << 16) | (g << 8) | b;
+  }
+
+  // [sprite, middle, speed, height]
+  var mists:Array<Dynamic> = [];
+  var rain:RuntimeRainShader = null;
+  var rainSpeed:Float = 1;
+  var timer:Float = 0;
+  var flicker:Float = 0;
+  var flickerTo:Float = 1;
+  var sounds:Array<FunkinSound> = [];
+  // For each lane whether a car is on its way.
+  var driving:Array<Bool> = [false, false];
+  var trips:Array<Dynamic> = [];
+  var lightChange:Int = 0;
+
+  var bfRim:DropShadowShader = null;
+  var dadRim:DropShadowShader = null;
+  var rims:Dynamic = {value: 0.0};
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    core().scriptCall('chooseVocals');
+    mists = [];
+    addMist('mistMid', 480, 0.35, 70, 1.2, 1000, 0.6, 172, 1);
+    addMist('mistMid', 460, 0.3, 80, 1.1, 1000, 0.6, 150, 1);
+    addMist('mistBack', 476, 0.4, 60, 1.2, 1001, 0.8, -80, 1);
+    addMist('mistMid', 470, 0.3, 70, 0.95, 30, 0.5, -50, 0.8);
+    addMist('mistBack', -120, 0.35, 50, 0.8, 5, 1, 40, 0.7);
+    addMist('mistMid', -280, 0.08, 100, 0.5, 7, 1, 20, 1.1);
+    parkCars();
+    pulse();
+    refresh();
+  }
+
+  function pulse():Void
+  {
+    var red = getNamedProp('fgRedOverlay');
+    FlxTween.cancelTweensOf(red);
+    red.alpha = 1;
+    FlxTween.tween(red, {alpha: 0.5}, 2, {ease: FlxEase.sineInOut, type: 4});
+  }
+
+  function addMist(name:String, y:Float, speed:Float, height:Float, scroll:Float, z:Int, alpha:Float, velocity:Float, size:Float):Void
+  {
+    var mist = new FlxBackdrop(Paths.image('stages/serviceEnterance/' + name, 'shared'), 0x01, 0, 0);
+    mist.setPosition(-650, y);
+    mist.scrollFactor.set(scroll, scroll);
+    mist.zIndex = z;
+    mist.blend = 0;
+    mist.color = 0xFF5C5C5C;
+    mist.alpha = alpha;
+    mist.velocity.x = velocity;
+    mist.scale.set(size, size);
+    add(mist);
+    mists.push([mist, y, speed, height]);
+  }
+
+  override function addCharacter(character, charType):Void
+  {
+    super.addCharacter(character, charType);
+    if (charType != CharacterType.BF && charType != CharacterType.DAD) return;
+    var rim = new DropShadowShader();
+    rim.setAdjustColor(-5, -26, 0, -16);
+    rim.angle = 115;
+    rim.distance = 20;
+    // They are texture atlases, which are drawn into a texture of their own first.
+    character.useRenderTexture = true;
+    character.shader = rim;
+    rim.uFrameBounds.value = [0.0, 0.0, 1.0, 1.0];
+    if (charType == CharacterType.BF) bfRim = rim;
+    else
+      dadRim = rim;
+  }
+
+  function addRain():Void
+  {
+    rain = new RuntimeRainShader();
+    rain.scale = FlxG.height / 300;
+    rain.rainColor = 0xFF5DD19B;
+    rain.intensity = 0.1;
+    core().scriptCall('addShader', [rain]);
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (rain != null) return;
+    addRain();
+    if (sounds.length > 0) return;
+    var rainSound = FunkinSound.load(Paths.sound('animania/stages/serviceEnterance/rainAmbience'), 0.0001, true, false, true);
+    var street = FunkinSound.load(Paths.sound('animania/stages/serviceEnterance/carAmbience'), 0.1, true, false, true);
+    sounds = [rainSound, street];
+    for (i in 0...2) sounds.push(FunkinSound.load(Paths.sound('animania/stages/serviceEnterance/car'), 0, true, false, false));
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    FlxTween.cancelTweensOf(rims);
+    rims.value = 0.0;
+    rainSpeed = 1;
+    lightChange = 0;
+    parkCars();
+    pulse();
+    addRain();
+    for (i in 0...sounds.length) if (i < 2) sounds[i].resume();
+  }
+
+  function stopSounds():Void
+  {
+    for (sound in sounds)
+    {
+      sound.stop();
+      sound.destroy();
+    }
+    sounds = [];
+    rain = null;
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    stopSounds();
+    for (name in ['phillyCars', 'phillyCars2']) if (getNamedProp(name) != null) FlxTween.cancelTweensOf(getNamedProp(name));
+    for (trip in trips) if (trip != null) trip.cancel();
+    trips = [];
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    getBoyfriend().shader = null;
+    for (sound in sounds) sound.pause();
+  }
+
+  override function onPause(event):Void
+  {
+    super.onPause(event);
+    for (sound in sounds) sound.pause();
+    for (name in ['phillyCars', 'phillyCars2']) FlxTweenUtil.pauseTweensOf(getNamedProp(name));
+    for (trip in trips) if (trip != null) trip.active = false;
+  }
+
+  override function onResume(event):Void
+  {
+    super.onResume(event);
+    for (i in 0...sounds.length) if (i < 2 || driving[i - 2]) sounds[i].resume();
+    for (name in ['phillyCars', 'phillyCars2']) FlxTweenUtil.resumeTweensOf(getNamedProp(name));
+    for (trip in trips) if (trip != null) trip.active = true;
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    var state = PlayState.instance;
+    if (mists.length == 0 || state == null || state.isPlayerDying || state.isGamePaused) return;
+    timer += event.elapsed;
+    core().scriptSet('driftX', Math.sin(timer * 0.15) * 25);
+    core().scriptSet('driftY', Math.sin(timer * 0.05) * 10);
+
+    for (mist in mists) mist[0].y = mist[1] + Math.sin(timer * mist[2]) * mist[3];
+    getNamedProp('fgMist').x = -1650 + Math.sin(timer * 0.85) * 15;
+
+    flicker += event.elapsed;
+    if (flicker > 0.05)
+    {
+      flicker = 0;
+      flickerTo = FlxG.random.float(0.75, 1.2);
+    }
+    var lamp = getNamedProp('vendingLight');
+    lamp.alpha = Math.min(1, lamp.alpha + (flickerTo - lamp.alpha) * Math.min(1, event.elapsed * 20));
+
+    setRim(bfRim, 0xFFFFF56D, rims.value);
+    setRim(dadRim, 0xFFFFFFFF, rims.value);
+
+    if (rain == null) return;
+    var length:Float = Math.max(1, state.currentSongLengthMs);
+    rain.intensity = 0.1 + 0.2 * FlxMath.bound(Conductor.instance.songPosition / length, 0, 1);
+    rain.updateViewInfo(FlxG.width, FlxG.height, FlxG.camera);
+    rain.update(event.elapsed * rainSpeed);
+    if (sounds.length > 0) sounds[0].volume = Math.min(0.1, rain.intensity);
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (mists.length == 0) return;
+    if (event.beat != lightChange + 8)
+    {
+      for (lane in 0...2) if (!driving[lane] && FlxG.random.bool(15)) driveCar(lane);
+    }
+    else
+      lightChange = event.beat;
+
+    if (PlayState.instance.currentSong.id != 'animania-dadbattle') return;
+    if (event.beat == 284)
+    {
+      rainSpeed = 0.4;
+      FlxTween.tween(rims, {value: 0.33}, 3, {startDelay: 2, ease: FlxEase.sineInOut});
+    }
+    if (event.beat == 348) FlxTween.tween(rims, {value: 0.0}, 4, {ease: FlxEase.sineInOut});
+  }
+
+  // ------------------------------------------------------------------ cars
+
+  function parkCars():Void
+  {
+    driving = [false, false];
+    for (trip in trips) if (trip != null) trip.cancel();
+    trips = [];
+    for (name in ['phillyCars', 'phillyCars2'])
+    {
+      var car = getNamedProp(name);
+      FlxTween.cancelTweensOf(car);
+      car.setPosition(-1750, 450);
+      car.angle = -20;
+    }
+  }
+
+  function driveCar(lane:Int):Void
+  {
+    var car = getNamedProp(lane == 0 ? 'phillyCars' : 'phillyCars2');
+    driving[lane] = true;
+    FlxTween.cancelTweensOf(car);
+    var kind:Int = FlxG.random.int(1, 4);
+    car.animation.play('car' + kind);
+    var offsets = [[0, 120], [30, 65], [30, 60], [10, 120]];
+    var fastest:Array<Float> = [1, 1.6, 1.8, 0.6];
+    var slowest:Array<Float> = [1.7, 2.4, 2.5, 1.9];
+    car.offset.set(offsets[kind - 1][0], offsets[kind - 1][1]);
+    var seconds:Float = FlxG.random.float(fastest[kind - 1], slowest[kind - 1]) * 1.5;
+
+    var away:Bool = lane == 1;
+    // A curve around the corner, by its start, middle and end.
+    var startX:Float = away ? 950 : -1750;
+    var startY:Float = away ? 360 : 550;
+    var bendY:Float = away ? 350 : 330;
+    var endX:Float = away ? -1750 : 950;
+    var endY:Float = away ? 550 : 360;
+    car.angle = away ? -1 : -20;
+    FlxTween.angle(car, car.angle, away ? -20 : -1, seconds * 0.7, {startDelay: away ? seconds * 0.25 : 0});
+    var sound = sounds.length > 3 ? sounds[2 + lane] : null;
+    if (sound != null)
+    {
+      sound.play(true);
+      sound.fadeIn(seconds * 0.5, 0, 0.9);
+    }
+    trips[lane] = FlxTween.num(0, 1, seconds, {
+      onComplete: function(_)
+      {
+        driving[lane] = false;
+        if (sound != null) sound.fadeOut(seconds * 0.5, 0);
+      }
+    }, function(t)
+    {
+      if (car == null || car.scrollFactor == null) return;
+      car.x = (1 - t) * (1 - t) * startX - 1550 * 2 * t * (1 - t) + t * t * endX;
+      car.y = (1 - t) * (1 - t) * startY + bendY * 2 * t * (1 - t) + t * t * endY;
+    });
+  }
+}

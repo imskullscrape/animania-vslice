@@ -1,0 +1,138 @@
+{
+ "version": "1.0.1",
+ "name": "Girlfriend (Christmas)",
+ "assetPath": "shared:characters/amtake/gf/gf-xmas",
+ "renderType": "animateatlas",
+ "singTime": 6.0,
+ "flipX": false,
+ "startingAnimation": "danceRight",
+ "offsets": [
+  0,
+  0
+ ],
+ "cameraOffsets": [
+  0,
+  0
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false
+ },
+ "healthIcon": {
+  "id": "animania-gf"
+ },
+ "animations": [
+  {
+   "name": "danceLeft",
+   "prefix": "danceLeft",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight",
+   "prefix": "danceRight",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "drop50",
+   "prefix": "cry",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "combo101",
+   "prefix": "hands100",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameIndices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "combo251",
+   "prefix": "comb250",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "cheer",
+   "prefix": "penis",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count3",
+   "prefix": "coun3",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count2",
+   "prefix": "coun2",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count1",
+   "prefix": "coun1",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  }
+ ]
+}

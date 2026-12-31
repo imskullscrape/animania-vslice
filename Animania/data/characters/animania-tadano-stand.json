@@ -1,0 +1,171 @@
+{
+ "version": "1.0.1",
+ "name": "Tadano Stand (Phone Call)",
+ "assetPath": "characters/phonecall/tadano-stand",
+ "renderType": "multisparrow",
+ "scale": 1,
+ "singTime": 8,
+ "danceEvery": 1,
+ "flipX": true,
+ "isPixel": false,
+ "startingAnimation": "idle",
+ "offsets": [
+  0,
+  0
+ ],
+ "cameraOffsets": [
+  200,
+  50
+ ],
+ "healthIcon": {
+  "id": "animania-tadano",
+  "scale": 0.9,
+  "offsets": [
+   -5,
+   -5
+  ],
+  "flipX": false
+ },
+ "death": {
+  "cameraZoom": 1.1,
+  "cameraOffsets": [
+   190,
+   -40
+  ],
+  "preTransitionDelay": 0
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    49,
+    -4
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    10,
+    -18
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    12,
+    15
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    -10,
+    -1
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singLEFTmiss",
+   "prefix": "missleft",
+   "offsets": [
+    49,
+    -4
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singDOWNmiss",
+   "prefix": "missdown",
+   "offsets": [
+    10,
+    -18
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singUPmiss",
+   "prefix": "missup",
+   "offsets": [
+    12,
+    15
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singRIGHTmiss",
+   "prefix": "missright",
+   "offsets": [
+    -10,
+    -1
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "endAnimation",
+   "prefix": "end",
+   "offsets": [
+    3,
+    2
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "firstDeath",
+   "prefix": "tadanodeath",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  }
+ ]
+}

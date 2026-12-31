@@ -1,0 +1,59 @@
+{
+ "version": "2.2.4",
+ "songName": "Cocoa (Animania)",
+ "artist": "simnsnd",
+ "charter": "PurSnake",
+ "timeFormat": "ms",
+ "looped": false,
+ "offsets": {
+  "instrumental": 0,
+  "vocals": {}
+ },
+ "playData": {
+  "album": "animania-mini",
+  "previewStart": 15000,
+  "previewEnd": 30000,
+  "songVariations": [],
+  "difficulties": [
+   "easy",
+   "normal",
+   "hard"
+  ],
+  "stage": "animania-xMasCityMallAmTake",
+  "noteStyle": "animania-amtake-xmas",
+  "characters": {
+   "player": "animania-bf-christmas",
+   "girlfriend": "animania-gf-christmas",
+   "opponent": "animania-parents-christmas",
+   "instrumental": "",
+   "altInstrumentals": [],
+   "playerVocals": [
+    "bf-christmas"
+   ],
+   "opponentVocals": [
+    "parents-christmas"
+   ]
+  },
+  "ratings": {
+   "easy": 5,
+   "hard": 7,
+   "normal": 6
+  }
+ },
+ "generatedBy": "Animania! 0.6.0, converted for V-Slice",
+ "timeChanges": [
+  {
+   "t": 0,
+   "b": 0,
+   "bpm": 117,
+   "n": 4,
+   "d": 4,
+   "bt": [
+    4,
+    4,
+    4,
+    4
+   ]
+  }
+ ]
+}

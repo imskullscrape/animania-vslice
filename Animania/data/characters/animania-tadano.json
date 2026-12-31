@@ -1,0 +1,227 @@
+{
+ "version": "1.0.1",
+ "name": "Tadano (Phone Call)",
+ "assetPath": "shared:characters/phonecall/tadano",
+ "renderType": "multianimateatlas",
+ "singTime": 6.0,
+ "flipX": true,
+ "startingAnimation": "idle",
+ "offsets": [
+  125.0,
+  90.0
+ ],
+ "cameraOffsets": [
+  -125.0,
+  190.0
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false
+ },
+ "healthIcon": {
+  "id": "animania-tadano",
+  "scale": 0.9,
+  "offsets": [
+   -5,
+   -5
+  ]
+ },
+ "death": {
+  "cameraOffsets": [
+   -350,
+   50
+  ],
+  "cameraZoom": 1.05
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss",
+   "prefix": "left miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss",
+   "prefix": "down miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss",
+   "prefix": "up miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss",
+   "prefix": "right miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-alt",
+   "prefix": "idle alt",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "left alt",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "down alt",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "up alt",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "right alt",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss-alt",
+   "prefix": "left alt miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss-alt",
+   "prefix": "down alt miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss-alt",
+   "prefix": "up alt miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss-alt",
+   "prefix": "right alt miss",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "intro",
+   "prefix": "intro",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "firstDeath",
+   "prefix": "deathStart",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "deathLoop",
+   "prefix": "deathLoop",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  }
+ ]
+}

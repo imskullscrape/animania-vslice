@@ -1,0 +1,78 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiAnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaBfCharacter extends MultiAnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-bf');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (event.note.kind == 'stop bope' && characterType == CharacterType.BF)
+    {
+      canPlayOtherAnims = true;
+      holdTimer = 0;
+      playAnimation('singDOWN', true, true);
+      return;
+    }
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'beatbox':
+        playSingAnimation(direction, false, 'beatbox');
+      case 'blush':
+        playSingAnimation(direction, false, 'blush');
+      case 'mom':
+        playSingAnimation(direction, false, idleSuffix.indexOf('angry') != -1 ? 'alt-angry' : 'alt');
+      case 'fresh':
+        playSingAnimation(direction, false, 'fresh');
+      case 'cheer':
+        playAnimation('hey', true, false);
+      case 'erect-up':
+        playAnimation('erect up', true, false);
+      default:
+        playSingAnimation(direction, false, idleSuffix.indexOf('angry') != -1 ? 'angry' : '');
+    }
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    if (!sings(event) || characterType != CharacterType.BF) return;
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(event.note.noteData.getDirection(), true, 'alt');
+      case 'fresh':
+        playSingAnimation(event.note.noteData.getDirection(), true, 'fresh');
+      default:
+        playSingAnimation(event.note.noteData.getDirection(), true, '');
+    }
+  }
+
+  override function onCreate(event):Void
+  {
+    super.onCreate(event);
+    ignoreExclusionPref.push('singDOWN');
+  }
+}

@@ -1,0 +1,716 @@
+import flixel.FlxG;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxRect;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.Module;
+
+/**
+ * Animania!'s own pause menu, for funkin-rs. Places and movements are the
+ * original's, measured frame by frame.
+ */
+class AnimaniaPause extends Module
+{
+  public function new()
+  {
+    super('AnimaniaPause');
+  }
+
+  // Song => who is on the two stickers.
+  static final PACKS:Map<String, Dynamic> = [
+    'cocoa' => 'Week5', 'eggnog' => 'Week5', 'winter horrorland' => 'Week5', 'phone call' => 'Komi', 'manager' => 'Pochita'
+  ];
+  static final PAIRS:Map<String, Dynamic> = [
+    'Week1' => [['bf1', 'bf2'], ['gf1', 'gf2']], 'Week5' => [['bf1', 'bf2'], ['gf1', 'gf2']],
+    'Komi' => [['tadano'], ['komi']], 'Pochita' => [['pochita', 'atihcop'], ['pochita']]
+  ];
+  static final MAIN:Array<Dynamic> = [
+    ['Resume', 'resume', 13, 164], ['Restart', 'restart', 28, 318], ['Change Difficulty', 'change difficulty', 25, 476.5],
+    ['Options', 'options', 369.25, 440.3], ['Exit', 'exit', 360.55, 580.35]
+  ];
+  static final LEVELS:Map<String, Dynamic> = ['easy' => [20, 180], 'normal' => [22, 318], 'hard' => [60, 440]];
+
+  static final STICKS:Array<Int> = [1, 2, 3, 4, 5, 7, 8, 9];
+
+  var song:Dynamic;
+  var things:Array<Dynamic> = [];
+  var timers:Array<Dynamic> = [];
+  var time:Float = 0;
+  // Keys wait while it opens and closes.
+  var ready:Bool = false;
+  var leaving:Bool = false;
+  var choosing:Bool = false;
+
+  var dark:Dynamic;
+  var left:Dynamic;
+  var right:Dynamic;
+  var lamp:Dynamic;
+  var beam:Dynamic;
+  var stickers:Array<Dynamic> = [];
+  var buttons:Array<Dynamic> = [];
+  var names:Array<String> = [];
+  var album:Array<Dynamic> = [];
+  var lines:Array<Dynamic> = [];
+  var chosen:Int = 0;
+
+  // Where the two halves are: 1 is outside, 0 is in place.
+  var slide:Dynamic = {out: 1.0};
+
+  override function onMenuOpen(event):Void
+  {
+    clear();
+    song = ModMenu.paused();
+    // The mod's songs carry its name, to tell them from the game's own.
+    song.name = StringTools.replace(song.name, ' (Animania)', '');
+    time = 0;
+    chosen = 0;
+    ready = false;
+    leaving = false;
+    choosing = false;
+    build();
+  }
+
+  function clear():Void
+  {
+    FlxTween.cancelTweensOf(slide);
+    for (timer in timers) timer.cancel();
+    timers = [];
+    for (thing in things) drop(thing);
+    things = [];
+    stickers = [];
+    buttons = [];
+    album = [];
+    lines = [];
+    sheet = [];
+    values = [];
+    tapes = [];
+  }
+
+  function drop(thing:Dynamic):Void
+  {
+    FlxTween.cancelTweensOf(thing);
+    if (thing.scale != null) FlxTween.cancelTweensOf(thing.scale);
+    FlxG.state.remove(thing, true);
+  }
+
+  function wait(seconds:Float, then:Dynamic):Void
+  {
+    timers.push(new FlxTimer().start(seconds, function(_) { then(); }));
+  }
+
+  function put(sprite:Dynamic, z:Int):Dynamic
+  {
+    sprite.zIndex = z;
+    sprite.cameras = [FlxG.state.camHUD];
+    sprite.scrollFactor.set(0, 0);
+    FlxG.state.add(sprite);
+    things.push(sprite);
+    return sprite;
+  }
+
+  function picture(path:String, x:Float, y:Float, z:Int):Dynamic
+  {
+    return put(new FunkinSprite(x, y).loadTexture(path), z);
+  }
+
+  function sfx(name:String):Void
+  {
+    FunkinSound.playOnce(Paths.sound(name), name == 'scrollMenu' ? 0.4 : 1);
+  }
+
+  function build():Void
+  {
+    dark = put(new FunkinSprite(-400, -200).makeSolidColor(2080, 1120, 0xFF000000), 0);
+    dark.alpha = 0;
+    FlxTween.tween(dark, {alpha: 0.75}, 1, {ease: FlxEase.cubeOut});
+
+    left = picture('menus/pause/menuleft', -609, 0, 10);
+    right = picture('menus/pause/menuright', 1280, 0, 11);
+    lamp = picture('menus/pause/lightcircle', 1280, -56, 12);
+    beam = picture('menus/pause/light', 1280, 0, 13);
+    beam.origin.set(396, 5);
+    beam.angle = 60;
+    beam.blend = 'glow';
+    lamp.visible = false;
+    beam.visible = false;
+
+    var name:String = song.name.toLowerCase();
+    var pack:String = PACKS.exists(name) ? PACKS.get(name) : 'Week1';
+    var pair:Array<Dynamic> = PAIRS.get(pack);
+    for (i in 0...2)
+    {
+      var who:Array<String> = pair[i];
+      var sticker = picture('transitionSwag/' + pack + '/' + who[FlxG.random.int(0, who.length - 1)], i == 0 ? 165 : 25, i == 0 ? 5 : 10, i == 0 ? 14 : 15);
+      sticker.scale.set(0.55, 0.55);
+      sticker.updateHitbox();
+      sticker.angle = FlxG.random.float(-12, 12);
+      sticker.visible = false;
+      stickers.push({sprite: sticker, x: sticker.x, out: 0.0});
+      wait(i == 0 ? 0.66 : 0.62, function()
+      {
+        if (leaving) return;
+        sticker.visible = true;
+        FunkinSound.playOnce(Paths.sound('stickersounds/keys/keyClick' + STICKS[FlxG.random.int(0, STICKS.length - 1)]), 1);
+        FlxTween.tween(sticker.scale, {x: 0.5, y: 0.5}, 0.15);
+        FlxTween.tween(sticker, {angle: FlxG.random.float(-5, 5)}, 0.15);
+      });
+    }
+
+    slide.out = 1.0;
+    FlxTween.tween(slide, {out: 0.0}, 0.4, {ease: FlxEase.quadOut});
+
+    showButtons(MAIN.filter(function(b) { return b[0] != 'Change Difficulty' || song.difficulties.length > 1; }), true);
+    showAlbum();
+    showInfo();
+    place();
+  }
+
+  function showButtons(list:Array<Dynamic>, first:Bool):Void
+  {
+    for (old in buttons)
+    {
+      things.remove(old.sprite);
+      drop(old.sprite);
+    }
+    buttons = [];
+    names = [];
+    for (info in list)
+    {
+      var button = FunkinSprite.createSparrow(info[2], info[3], 'menus/pause/buttons/eng/' + (info[4] == null ? info[0] : info[4]));
+      button.animation.addByPrefix('idle', info[1] + ' basic', 24, true);
+      button.animation.addByPrefix('selected', info[1] + ' white', 24, true);
+      button.animation.play('idle', true);
+      put(button, 20);
+      buttons.push({sprite: button, x: info[2]});
+      names.push(info[0]);
+      if (!first) continue;
+      button.visible = false;
+    }
+    if (!first)
+    {
+      pick(0);
+      return;
+    }
+    wait(0.38, function()
+    {
+      if (leaving) return;
+      // They blink on together with the lamp.
+      for (b in buttons) FlxFlicker.flicker(b.sprite, 0.17, 0.05, true);
+      FlxFlicker.flicker(lamp, 0.17, 0.05, true);
+      FlxFlicker.flicker(beam, 0.17, 0.05, true);
+      ready = true;
+    });
+    wait(0.56, function()
+    {
+      if (leaving) return;
+      for (b in buttons) b.sprite.visible = true;
+      lamp.visible = true;
+      beam.visible = true;
+      pick(chosen);
+    });
+  }
+
+  function pick(which:Int):Void
+  {
+    chosen = which;
+    for (i in 0...buttons.length)
+    {
+      var button = buttons[i].sprite;
+      var on:Bool = i == chosen;
+      FlxTween.cancelTweensOf(button.scale);
+      button.animation.play(on ? 'selected' : 'idle', true);
+      button.alpha = on ? 1 : 0.6;
+      button.scale.set(on ? 1.04 : 1, on ? 1.04 : 1);
+      if (on) FlxTween.tween(button.scale, {x: 1, y: 1}, 0.12);
+    }
+  }
+
+  function showAlbum():Void
+  {
+    var known:Bool = song.album == 'animania-mini';
+    var cover = picture('animania-freeplay/albumRoll/' + (known ? 'expansionMini' : 'animania05'), 825, 140, 30);
+    cover.x = 1015;
+    cover.setGraphicSize(231, 0);
+    cover.updateHitbox();
+    cover.alpha = 0;
+    FlxTween.tween(cover, {alpha: 1}, 0.25, {ease: FlxEase.quadOut});
+    var title = FunkinSprite.createSparrow(1010, 625, 'animania-freeplay/albumRoll/' + (known ? 'expansionMini' : 'animania05') + '-text');
+    title.animation.addByPrefix('switch', 'switch', 24, false);
+    title.animation.addByPrefix('idle', 'idle', 24, true);
+    title.scale.set(0.75, 0.75);
+    title.updateHitbox();
+    title.x = 1131.5 - title.width / 2;
+    title.y = 663.25 - title.height / 2;
+    title.visible = false;
+    put(title, 31);
+    album = [{sprite: cover, x: 1015, y: 450}, {sprite: title, x: title.x, y: title.y}];
+    rise = {y: -60.0};
+    FlxTween.tween(rise, {y: 0.0}, 0.25, {ease: FlxEase.quadOut});
+    wait(0.75, function()
+    {
+      if (leaving) return;
+      title.visible = true;
+      title.animation.play('switch', true);
+      wait(0.17, function() { title.animation.play('idle', true); });
+    });
+  }
+
+  var rise:Dynamic = {y: 0.0};
+
+  // The song's name runs through its window; the rest stands at the right.
+  function showInfo():Void
+  {
+    var level:String = song.difficulty.charAt(0).toUpperCase() + song.difficulty.substring(1);
+    addLine(song.name + ' - ' + level, 1020, 0, 250, 36, 0.1, true);
+    addLine('Artist', 1080, 44, 190, 32, 0.2, false);
+    addLine(song.artist == '' ? 'Unknown' : song.artist, 1080, 68, 190, 32, 0.3, false);
+    var skull = picture('menus/pause/skull', 1185, 95, 40);
+    skull.alpha = 0;
+    lines.push({letters: [skull], at: [0.0], x: 1185, y: 100, wide: 55, wait: 0.3, run: 0, all: 0.0, out: 0.0});
+    addLine('' + Std.int(song.deaths), 1060, 103, 210, 52, 0.4, false);
+    if (song.practice) addLine('PRACTICE MODE', 950, 131.8, 320, 36, 0.5, false);
+  }
+
+  function addLine(words:String, x:Float, y:Float, wide:Float, size:Int, delay:Float, runs:Bool):Void
+  {
+    var letters:Array<Dynamic> = [];
+    var at:Array<Float> = [];
+    var far:Float = 0;
+    var one = letter('nn', size);
+    var gapless:Float = letter('n', size).width;
+    var pad:Float = gapless * 2 - one.width;
+    for (i in 0...words.length)
+    {
+      var c:String = words.charAt(i);
+      if (c == ' ')
+      {
+        // As wide as it makes a word.
+        far += letter('n n', size).width - one.width;
+        continue;
+      }
+      var text = letter(c, size);
+      text.alpha = 0;
+      put(text, 41);
+      letters.push(text);
+      at.push(far);
+      far += text.width - pad;
+    }
+    var fits:Bool = far <= wide - 4;
+    if (!runs && fits) for (i in 0...at.length) at[i] += wide - 4 - far;
+    // A second copy follows the first one.
+    var loop:Float = 0;
+    if (runs || !fits)
+    {
+      loop = far + 31;
+      var copies:Int = Math.ceil(wide / loop);
+      var n:Int = letters.length;
+      for (k in 1...copies + 1)
+      {
+        var j:Int = 0;
+        for (i in 0...words.length)
+        {
+          if (words.charAt(i) == ' ') continue;
+          var text = letter(words.charAt(i), size);
+          text.alpha = 0;
+          put(text, 41);
+          letters.push(text);
+          at.push(at[j] + loop * k);
+          j++;
+        }
+      }
+    }
+    lines.push({letters: letters, at: at, x: x, y: y, wide: wide, wait: delay, run: loop, all: 0.0, out: 0.0});
+  }
+
+  function letter(c:String, size:Int):Dynamic
+  {
+    var text = new FlxText(0, 0, 0, c, size);
+    text.setFormat(Paths.font('brusnika.ttf'), size, 0xFFFFFFFF, 'left');
+    return text;
+  }
+
+  function place():Void
+  {
+    var out:Float = slide.out;
+    left.x = -609 * out;
+    right.x = 878 + 402 * out;
+    lamp.x = 885 + 395 * out;
+    beam.x = 650 + 630 * out;
+    for (b in buttons) b.sprite.x = b.x + left.x;
+    for (s in stickers) s.sprite.x = s.x - 760 * (leaving ? out : 0);
+    if (leaving) beam.angle = 60 - 120 * out;
+    for (a in album)
+    {
+      a.sprite.x = a.x + (leaving ? 560 * out : 0);
+      a.sprite.y = a.y + rise.y;
+    }
+    for (line in lines)
+    {
+      // Fading in, one after the other, and 5 pixels down.
+      var part:Float = Math.min(1, Math.max(0, (time - line.wait) / 1.8));
+      var eased:Float = 1 - Math.pow(1 - part, 4);
+      var run:Float = line.run == 0 ? 0 : (Math.max(0, time - 0.4) * 30) % line.run;
+      for (i in 0...line.letters.length)
+      {
+        var text = line.letters[i];
+        var x:Float = line.at[i] - run;
+        text.x = line.x + x + 340 * line.out;
+        text.y = line.y - 5 + 5 * eased;
+        var seen:Float = 1;
+        if (line.run != 0)
+        {
+          var middle:Float = x + text.width / 2;
+          seen = Math.min(1, Math.max(0, Math.min(middle, line.wide - middle) / 12));
+        }
+        text.alpha = eased * seen;
+      }
+    }
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (dark == null) return;
+    time += event.elapsed;
+    if (later)
+    {
+      later = false;
+      if (sheet.length > 0) fillSheet();
+    }
+    if (ready && !leaving)
+    {
+      if (sheet.length > 0) sheetKeys();
+      else
+        keys();
+    }
+    if (sheet.length > 0) placeSheet();
+    clickSpark();
+    place();
+  }
+
+  function keys():Void
+  {
+    var step:Int = 0;
+    if (ModMenu.pressed('down') || ModMenu.pressed('right')) step = 1;
+    else if (ModMenu.pressed('up') || ModMenu.pressed('left')) step = -1;
+    if (step != 0)
+    {
+      sfx('scrollMenu');
+      pick((chosen + step + buttons.length) % buttons.length);
+    }
+    else if (ModMenu.pressed('back'))
+    {
+      if (choosing) toMain();
+      else
+        leave();
+    }
+    else if (ModMenu.pressed('accept')) accept();
+    else
+    {
+      // The mouse chooses what it is on, and a click takes it.
+      for (i in 0...buttons.length)
+      {
+        var b = buttons[i].sprite;
+        var mx:Float = ModMenu.mouseX();
+        var my:Float = ModMenu.mouseY();
+        if (mx < b.x || mx > b.x + b.width || my < b.y || my > b.y + b.height) continue;
+        if (i != chosen && (ModMenu.pressed('mouse') || ModMenu.pressed('click')))
+        {
+          sfx('scrollMenu');
+          pick(i);
+        }
+        if (ModMenu.pressed('click')) accept();
+        break;
+      }
+    }
+  }
+
+  // -------------------------------------------------------------- settings
+
+  static final ROWS:Array<Dynamic> = [
+    ['NOTE LEFT', 'noteLeft'], ['NOTE DOWN', 'noteDown'], ['NOTE UP', 'noteUp'], ['NOTE RIGHT', 'noteRight'],
+    ['MISS SOUNDS', 'missSounds'], ['FRAMERATE', 'framerate'], ['SHOW JUDGES', 'showJudges'], ['NOTE SPLASHES', 'noteSplashes'],
+    ['CAMERA ZOOM', 'cameraZoom'], ['GHOST TAPPING', 'ghostTapping'], ['DOWNSCROLL', 'downscroll'], ['MIDDLESCROLL', 'middlescroll'],
+    ['FLASHING LIGHTS', 'flashingLights'], ['SUBTITLES', 'subtitles'], ['AUTO PAUSE', 'autoPause'], ['MORE OPTIONS...', null]
+  ];
+
+  var sheet:Array<Dynamic> = [];
+  var values:Array<Dynamic> = [];
+  var tapes:Array<Dynamic> = [];
+  var strip:Dynamic = null;
+  var row:Int = 0;
+  var binding:Bool = false;
+
+  function openSheet():Void
+  {
+    sfx('scrollMenu');
+    row = 0;
+    binding = false;
+    sheet = [];
+    values = [];
+    tapes = [];
+    var dark = put(new FunkinSprite(-400, -200).makeSolidColor(2080, 1120, 0xFF000000), 60);
+    dark.alpha = 0.4;
+    var board = put(new FunkinSprite(48, 52.5).makeSolidColor(1184, 615, 0xFF050505), 61);
+    board.alpha = 0.8;
+    strip = put(new FunkinSprite(48, 52.5).makeSolidColor(1184, 30, 0xFF474747), 62);
+    sheet = [dark, board, strip];
+    for (side in 0...2)
+    {
+      for (i in 0...8)
+      {
+        var word = line('OPTIONS!', 'blueprint.ttf', 48, 0);
+        word.y = side == 0 ? 0 : 667.5;
+        word.window = new FlxRect(48, 0, 1184, 720);
+        tapes.push({sprite: word, i: i, way: side == 0 ? 1 : -1});
+      }
+    }
+    for (i in 0...ROWS.length)
+    {
+      var name = line(ROWS[i][0], 'vcr.ttf', 24, 63);
+      name.x = 53;
+      name.y = 55.5 + i * 30;
+      values.push(line('', 'vcr.ttf', 24, 63));
+    }
+    fillSheet();
+    placeSheet();
+  }
+
+  function line(words:String, font:String, size:Int, z:Int):Dynamic
+  {
+    var text = new FlxText(0, 0, 0, words, size);
+    text.setFormat(Paths.font(font), size, 0xFFFFFFFF, 'left');
+    put(text, z == 0 ? 64 : z);
+    sheet.push(text);
+    return text;
+  }
+
+  function fillSheet():Void
+  {
+    for (i in 0...ROWS.length)
+    {
+      var shown:String = ROWS[i][1] == null ? '' : ModMenu.setting(ROWS[i][1]);
+      if (binding && i == row) shown = 'PRESS A KEY...';
+      values[i].text = shown;
+      values[i].x = 1227 - values[i].width;
+      values[i].y = 55.5 + i * 30;
+    }
+  }
+
+  function placeSheet():Void
+  {
+    strip.y = 52.5 + 30 * row;
+    strip.alpha = 0.75 + 0.2 * Math.sin(time * 4);
+    if (tapes.length == 0) return;
+    // As long as the word and its gap.
+    var step:Float = tapes[0].sprite.width + 8;
+    for (tape in tapes) tape.sprite.x = 48 + ((tape.i * step + tape.way * time * 40) % (step * 8) + step * 8) % (step * 8) - step;
+  }
+
+  function closeSheet():Void
+  {
+    sfx('cancelMenu');
+    for (part in sheet)
+    {
+      things.remove(part);
+      drop(part);
+    }
+    sheet = [];
+    values = [];
+    tapes = [];
+  }
+
+  function rowUnder():Int
+  {
+    var x:Float = ModMenu.mouseX();
+    var y:Float = ModMenu.mouseY();
+    if (x < 48 || x > 1232) return -1;
+    var at:Int = Math.floor((y - 52.5) / 30);
+    return at >= 0 && at < ROWS.length ? at : -1;
+  }
+
+  function sheetKeys():Void
+  {
+    if (binding)
+    {
+      if (wasBound)
+      {
+        // The press that asked for it doesn't count.
+        wasBound = false;
+        return;
+      }
+      var key = ModMenu.lastKey();
+      if (key == null) return;
+      binding = false;
+      if (key != '' && key != 'Escape' && !ModMenu.pressed('back'))
+      {
+        ModMenu.bindKey(ROWS[row][1], key);
+        sfx('confirmMenu');
+      }
+      else
+        sfx('cancelMenu');
+      later = true;
+      return;
+    }
+    var step:Int = ModMenu.pressed('down') || ModMenu.pressed('wheeldown') ? 1 : ModMenu.pressed('up') || ModMenu.pressed('wheelup') ? -1 : 0;
+    var under:Int = rowUnder();
+    if (step != 0)
+    {
+      row = (row + step + ROWS.length) % ROWS.length;
+      sfx('scrollMenu');
+    }
+    else if (ModMenu.pressed('mouse') && under != -1 && under != row)
+    {
+      row = under;
+      sfx('scrollMenu');
+    }
+    if (ModMenu.pressed('back'))
+    {
+      closeSheet();
+      return;
+    }
+    var side:Int = ModMenu.pressed('left') ? -1 : ModMenu.pressed('right') ? 1 : 0;
+    var yes:Bool = ModMenu.pressed('accept') || (ModMenu.pressed('click') && under == row);
+    if (side == 0 && !yes) return;
+    var what:String = ROWS[row][1];
+    if (what == null)
+    {
+      if (!yes) return;
+      closeSheet();
+      ModMenu.pauseChoice('options');
+      return;
+    }
+    if (what.indexOf('note') == 0 && what != 'noteSplashes')
+    {
+      if (!yes) return;
+      binding = true;
+      wasBound = true;
+      sfx('scrollMenu');
+      fillSheet();
+      return;
+    }
+    ModMenu.changeSetting(what, side == 0 ? 1 : side);
+    sfx('scrollMenu');
+    later = true;
+  }
+
+  var wasBound:Bool = false;
+  // A change shows in the next frame.
+  var later:Bool = false;
+
+  // ---------------------------------------------------------------- clicks
+
+  // A ring and a few sparks wherever the mouse is pressed, with its sound.
+  var sparks:Array<Dynamic> = [];
+
+  function clickSpark():Void
+  {
+    if (!ModMenu.pressed('click')) return;
+    FunkinSound.playOnce(Paths.sound('animania/menu/mouseClick'), 1);
+    var x:Float = ModMenu.mouseX();
+    var y:Float = ModMenu.mouseY();
+    var ring = FunkinSprite.createSparrow(0, 0, 'menus/cursor_splash');
+    ring.animation.addByPrefix('y', 'cursor splash', 24, false);
+    ring.animation.play('y', true);
+    ring.scale.set(0.25, 0.25);
+    ring.updateHitbox();
+    ring.x = x - ring.width / 2;
+    ring.y = y - ring.height / 2;
+    addSpark(ring);
+    FlxTween.tween(ring, {alpha: 0}, 0.35, {startDelay: 0.2, onComplete: function(_) { endSpark(ring); }});
+    for (i in 0...5)
+    {
+      var dot = new FunkinSprite(0, 0).loadTexture('menus/particle');
+      var size:Float = FlxG.random.float(5, 10) / dot.frameWidth;
+      dot.scale.set(size, size);
+      dot.updateHitbox();
+      dot.x = x - dot.width / 2;
+      dot.y = y - dot.height / 2;
+      addSpark(dot);
+      FlxTween.tween(dot, {x: dot.x + FlxG.random.float(-45, 45), y: dot.y + FlxG.random.float(-50, 20), alpha: 0}, FlxG.random.float(0.3, 0.5), {
+        ease: FlxEase.quadOut,
+        onComplete: function(_) { endSpark(dot); }
+      });
+    }
+  }
+
+  function addSpark(sprite:Dynamic):Void
+  {
+    sprite.cameras = [FlxG.state.camHUD];
+    sprite.scrollFactor.set(0, 0);
+    sprite.zIndex = 99999;
+    FlxG.state.add(sprite);
+    sparks.push(sprite);
+  }
+
+  function endSpark(sprite:Dynamic):Void
+  {
+    sparks.remove(sprite);
+    FlxG.state.remove(sprite, true);
+  }
+
+  function toMain():Void
+  {
+    choosing = false;
+    sfx('cancelMenu');
+    showButtons(MAIN, false);
+    pick(2);
+  }
+
+  function accept():Void
+  {
+    var name:String = names[chosen];
+    if (choosing)
+    {
+      if (name == 'Exit') toMain();
+      else
+      {
+        leaving = true;
+        ModMenu.pauseChoice('difficulty', name);
+      }
+      return;
+    }
+    switch (name)
+    {
+      case 'Resume': leave();
+      case 'Restart':
+        leaving = true;
+        ModMenu.pauseChoice('restart');
+      case 'Options': openSheet();
+      case 'Exit':
+        leaving = true;
+        ModMenu.pauseChoice('exit');
+      default:
+        sfx('scrollMenu');
+        choosing = true;
+        var list:Array<Dynamic> = [];
+        for (level in song.difficulties)
+        {
+          if (LEVELS.exists(level)) list.push([level, level, LEVELS.get(level)[0], LEVELS.get(level)[1], 'defaultDiffs']);
+        }
+        list.push(['Exit', 'exit', 360.55, 580.35]);
+        showButtons(list, false);
+    }
+  }
+
+  // Everything runs out again; then the song goes on.
+  function leave():Void
+  {
+    ModMenu.fadeMusic(0, 0.2, 0.35);
+    leaving = true;
+    FlxTween.cancelTweensOf(slide);
+    FlxTween.cancelTweensOf(dark);
+    FlxTween.tween(slide, {out: 1.0}, 0.2, {ease: FlxEase.quadIn});
+    FlxTween.tween(dark, {alpha: 0}, 0.2, {ease: FlxEase.quadIn});
+    var delays:Array<Float> = [0.09, 0.06, 0.03, 0.08, 0.01, 0.0];
+    for (i in 0...lines.length)
+    {
+      FlxTween.tween(lines[i], {out: 1.0}, 0.11, {ease: FlxEase.quadIn, startDelay: delays[i]});
+    }
+    wait(0.21, function() { ModMenu.pauseChoice('resume'); });
+  }
+}

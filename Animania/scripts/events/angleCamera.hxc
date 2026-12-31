@@ -1,0 +1,46 @@
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.event.SongEvent;
+
+class AnimaniaAngleCameraEvent extends SongEvent
+{
+  public function new()
+  {
+    super('AnimaniaAngleCamera');
+  }
+
+  override function getTitle():String
+  {
+    return 'Animania: Rotate Camera';
+  }
+
+  function num(value:Dynamic, fallback:Float):Float
+  {
+    if (value == null) return fallback;
+    var parsed:Float = Std.parseFloat('' + value);
+    return Math.isNaN(parsed) ? fallback : parsed;
+  }
+
+  override function handleEvent(data):Void
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || state.isMinimalMode || data.value == null) return;
+    var value = data.value;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+
+    var step:Float = Conductor.instance.stepLengthMs / 1000;
+    var instant:Bool = value.ease == 'INSTANT';
+    core.scriptCall('setAngle', [
+      num(value.angle, 0), instant ? 0 : num(value.duration, 4) * step, num(value.delay, 0) * step,
+      core.scriptCall('getEase', [value.ease, value.easeDir])
+    ]);
+  }
+
+}

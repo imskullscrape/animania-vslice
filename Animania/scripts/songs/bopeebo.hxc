@@ -1,0 +1,154 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaBopeeboSong extends Song
+{
+  public function new()
+  {
+    super('animania-bopeebo');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    game = null;
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  // The arrows pump with the beat.
+  var pump:Bool = false;
+
+  function begin():Void {}
+
+  function countdown(event, first:Bool):Void {}
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    pump = false;
+    game.disableKeys = false;
+    game.playerStrumline.alpha = 1;
+    game.opponentStrumline.alpha = 1;
+    FlxTween.cancelTweensOf(game.camHUD);
+    FlxTween.cancelTweensOf(game, ['defaultHUDCameraZoom']);
+    FlxTween.cancelTweensOf(game.playerStrumline);
+    FlxTween.cancelTweensOf(game.opponentStrumline);
+    game.camHUD.angle = 0;
+    game.camHUD.y = 0;
+    game.defaultHUDCameraZoom = 1;
+    core().scriptCall('resetLines');
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active()) return;
+    var now:Float = Conductor.instance.songPosition;
+    var mods = core();
+    if (pump)
+    {
+      mods.scriptCall('setMod', [0, 'scale', 1.1]);
+      mods.scriptCall('easeMod', [0, 'scale', 0.95, now, Conductor.instance.beatLengthMs, FlxEase.sineOut]);
+    }
+
+    var down:Float = Preferences.downscroll ? -1 : 1;
+    switch (event.beat)
+    {
+      case 96:
+        pump = true;
+        mods.scriptCall('tweenHud', [0, 300 * down, 6.26, FlxEase.sineInOut]);
+        mods.scriptCall('tweenLine', [1, 0, 25, 0.75, 0.9, 14, FlxEase.sineInOut]);
+        mods.scriptCall('tweenLine', [0, -150, 0, 1, 1.075, 16, FlxEase.sineInOut]);
+        mods.scriptCall('easeMod', [0, 'bump', 0.75, now, 16000, FlxEase.sineInOut]);
+        mods.scriptCall('easeMod', [0, 'tanWave', 1.25, now, 16000, FlxEase.sineInOut]);
+        var dark = game.currentStage.getNamedProp('vin2');
+        FlxTween.tween(dark, {alpha: 0.6}, 0.25, {
+          ease: FlxEase.cubeIn,
+          onComplete: function(_) { FlxTween.tween(dark, {alpha: 0}, 9, {ease: FlxEase.sineInOut}); }
+        });
+        FlxTween.tween(game.camHUD, {angle: -2, y: 15 * down}, 17, {ease: FlxEase.sineInOut});
+        FlxTween.tween(game, {defaultHUDCameraZoom: 0.75}, 13, {startDelay: 5, ease: FlxEase.sineInOut});
+      case 128:
+        pump = false;
+        FlxTween.cancelTweensOf(game.camHUD);
+        FlxTween.tween(game.camHUD, {angle: 0, y: 0}, 0.6, {ease: FlxEase.cubeOut});
+        FlxTween.cancelTweensOf(game, ['defaultHUDCameraZoom']);
+        game.defaultHUDCameraZoom = 1;
+        mods.scriptCall('tweenHud', [1, 0, 0.26, FlxEase.sineInOut]);
+        mods.scriptCall('tweenLine', [1, 0, -25, 1, 1, 1, FlxEase.backOut]);
+        mods.scriptCall('tweenLine', [0, 150, 0, 1, 1, 1, FlxEase.cubeOut]);
+        for (name in ['bump', 'tanWave']) mods.scriptCall('easeMod', [0, name, 0, now, 800, FlxEase.circOut]);
+        mods.scriptCall('easeMod', [0, 'scale', 1, now, 800, FlxEase.circOut]);
+      case 131:
+        game.disableKeys = true;
+      case 132:
+        FlxTween.tween(game.playerStrumline, {alpha: 0.1}, 0.15, {ease: FlxEase.sineOut});
+      case 135:
+        game.disableKeys = false;
+        game.playerStrumline.playStatic(2);
+        FlxTween.tween(game.playerStrumline, {alpha: 1}, 0.5, {ease: FlxEase.sineInOut});
+      default:
+    }
+  }
+}

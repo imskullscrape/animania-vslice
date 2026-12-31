@@ -1,0 +1,11 @@
+import funkin.play.notes.notekind.NoteKind;
+
+// What it does is up to the character that sings it.
+class AnimaniaParentsMissNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super('parents-miss', 'Animania: The parents miss a note');
+    scoreable = false;
+  }
+}

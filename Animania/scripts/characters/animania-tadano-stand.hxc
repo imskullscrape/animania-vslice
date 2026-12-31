@@ -1,0 +1,186 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiSparrowCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaTadanoStandCharacter extends MultiSparrowCharacter
+{
+  public function new()
+  {
+    super('animania-tadano-stand');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      default:
+        playSingAnimation(direction, false, '');
+    }
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    if (!sings(event) || characterType != CharacterType.BF) return;
+    holdTimer = 0;
+    playSingAnimation(event.note.noteData.getDirection(), true, '');
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    GameOverSubState.musicSuffix = '-animania-tadano';
+    GameOverSubState.blueBallSuffix = '-animania-tadano';
+  }
+
+  // The song stays visible behind the game over screen, and its HUD flies away.
+  function leaveSong():Void
+  {
+    var state = PlayState.instance;
+    state.persistentDraw = true;
+    var away:Float = Preferences.downscroll ? -250 : 250;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+    core.scriptCall('sendHudAway', [away]);
+    for (line in [state.playerStrumline, state.opponentStrumline])
+    {
+      FlxTween.tween(line, {y: line.y - away, alpha: 0}, 1.75, {ease: FlxEase.smootherStepIn, startDelay: 0.5});
+    }
+  }
+
+  // The black sheet of the game over screen.
+  function findDark(over:Dynamic):Dynamic
+  {
+    for (member in over.members) if (member != null && member.width >= FlxG.width && member.height >= FlxG.height) return member;
+    return null;
+  }
+
+  function removeRetry():Void
+  {
+    if (retry == null) return;
+    retry.destroy();
+    retry = null;
+  }
+
+  var retry:FunkinSprite = null;
+
+  function makeRetry(path:String, x:Float, y:Float):Void
+  {
+    retry = FunkinSprite.createTextureAtlas(x, y, path, 'shared');
+    retry.anim.addByFrameLabel('start', 'start', 24, false);
+    retry.anim.addByFrameLabel('loop', 'loop', 24, true);
+    retry.anim.addByFrameLabel('confirm', 'confirm', 24, false);
+    retry.anim.onFinish.add(function(name) { if (name == 'start') retry.anim.play('loop', true); });
+    retry.alpha = 0.0001;
+    GameOverSubState.instance.add(retry);
+  }
+
+  var sides:Array<FunkinSprite> = [];
+  var partner:Dynamic = null;
+
+  // When the song starts again he returns to the stage first; Komi has to
+  // leave the game over screen by then, or she would be destroyed with it.
+  override function onAdd(event):Void
+  {
+    super.onAdd(event);
+    if (partner == null || GameOverSubState.instance == null) return;
+    GameOverSubState.instance.remove(partner, true);
+    partner.isDead = false;
+    partner = null;
+  }
+
+  override function onNoteGhostMiss(event):Void
+  {
+    if (characterType == CharacterType.BF && !event.eventCanceled) playSingAnimation(event.dir, true, '');
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    removeRetry();
+    for (side in sides) side.destroy();
+    sides = [];
+  }
+
+  override function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
+  {
+    var over = GameOverSubState.instance;
+    if (over != null)
+    {
+      switch (name)
+      {
+        case 'firstDeath':
+          shader = null;
+          dieTogether(over);
+        case 'deathLoop':
+          return;
+        case 'deathConfirm':
+          retry.alpha = 1;
+          retry.anim.play('confirm', true);
+          for (side in sides) FlxTween.cancelTweensOf(side);
+          FlxTween.tween(over.cameraFollowPoint, {y: over.cameraFollowPoint.y - 350}, 3.5, {startDelay: 0.2, ease: FlxEase.elasticInOut});
+          FlxTween.tween(sides[0], {x: -300}, 3.5, {ease: FlxEase.backInOut});
+          FlxTween.tween(sides[1], {x: FlxG.width - 100}, 3.5, {ease: FlxEase.backInOut});
+          return;
+      }
+    }
+    super.playAnimation(name, restart, ignoreOther, reversed);
+    if (name == 'endAnimation') danceEvery = 0;
+  }
+
+  function dieTogether(over:Dynamic):Void
+  {
+    leaveSong();
+    var dark = findDark(over);
+    dark.alpha = 0;
+    FlxTween.tween(dark, {alpha: 0.75}, 1.25, {ease: FlxEase.backOut, startDelay: 0.5});
+    for (i in 0...2)
+    {
+      var side = new FunkinSprite(i == 0 ? -400 : FlxG.width, -100).makeSolidColor(400, FlxG.height + 200, 0xFF000000);
+      side.scrollFactor.set(0, 0);
+      side.cameras = [PlayState.instance.camHUD];
+      FlxTween.tween(side, {x: i == 0 ? -100 : FlxG.width - 300}, 6, {ease: FlxEase.sineInOut});
+      over.add(side);
+      sides.push(side);
+    }
+
+    var komi = PlayState.instance.currentStage.getDad();
+    if (komi != null && komi.hasAnimation('gameOver'))
+    {
+      over.add(komi);
+      partner = komi;
+      komi.danceEvery = 0;
+      komi.canPlayOtherAnims = true;
+      komi.playAnimation('gameOver', true, true);
+      komi.isDead = true;
+    }
+
+    makeRetry('characters/phonecall/tadano-phone-stand-death-text', this.x + this.offset.x + 240, this.y + this.offset.y);
+    new FlxTimer().start(0.25, function(_)
+    {
+      if (retry == null || over.isEnding) return;
+      retry.alpha = 1;
+      retry.anim.play('start', true);
+      over.startDeathMusic(0, false);
+      Conductor.instance.forceBPM(112);
+      if (over.gameOverMusic != null) over.gameOverMusic.fadeIn(12, 0, 1);
+    });
+  }
+}

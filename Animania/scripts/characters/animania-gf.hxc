@@ -1,0 +1,89 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.AnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+import funkin.play.CountdownStep;
+
+class AnimaniaGfCharacter extends AnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-gf');
+  }
+
+  override function onCountdownStep(event):Void
+  {
+    super.onCountdownStep(event);
+    count(event.step == CountdownStep.THREE ? 3 : (event.step == CountdownStep.TWO ? 2 : (event.step == CountdownStep.ONE ? 1 : 0)));
+  }
+
+  /** Also called by the countdown in the middle of Eggnog. */
+  public function count(left:Int):Void
+  {
+    var names:Array<String> = ['cheer', 'count one', 'count two', 'count three'];
+    playAnimation(names[left], true, false);
+  }
+
+  function busy():Bool
+  {
+    return getCurrentAnimation() == 'fresh solo';
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (characterType == CharacterType.GF && busy()) return;
+    super.onNoteHit(event);
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    if (characterType == CharacterType.GF && busy()) return;
+    super.onNoteMiss(event);
+  }
+
+  override function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
+  {
+    if (name == 'stop drop dance')
+    {
+      idleSuffix = '';
+      return;
+    }
+    super.playAnimation(name, restart, ignoreOther, reversed);
+  }
+
+  override function onAnimationFinished(name:String):Void
+  {
+    switch (name)
+    {
+      case 'pre-dance':
+        hasDanced = false;
+        canPlayOtherAnims = true;
+        idleSuffix = '-dance';
+      case 'end-dance':
+        hasDanced = false;
+        canPlayOtherAnims = true;
+        idleSuffix = '';
+        dance(true);
+        return;
+      case 'fresh solo':
+        hasDanced = false;
+        idleSuffix = '-drop';
+      default:
+    }
+    super.onAnimationFinished(name);
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    idleSuffix = '';
+    danceEvery = 1;
+    canPlayOtherAnims = true;
+    dance(true);
+  }
+}

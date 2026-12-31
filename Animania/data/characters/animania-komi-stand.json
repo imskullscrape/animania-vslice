@@ -1,0 +1,134 @@
+{
+ "version": "1.0.1",
+ "name": "Komi (Phone Call)",
+ "assetPath": "characters/phonecall/komi-stand",
+ "renderType": "multisparrow",
+ "scale": 1,
+ "singTime": 8,
+ "danceEvery": 1,
+ "flipX": false,
+ "isPixel": false,
+ "startingAnimation": "idle",
+ "offsets": [
+  0,
+  0
+ ],
+ "cameraOffsets": [
+  50,
+  50
+ ],
+ "healthIcon": {
+  "id": "animania-komi",
+  "scale": 0.9,
+  "offsets": [
+   10,
+   0
+  ],
+  "flipX": false
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    4,
+    -2
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    3,
+    -11
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    -5,
+    14
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    -2,
+    -4
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "gameOver",
+   "prefix": "komigameover",
+   "offsets": [
+    -1,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  },
+  {
+   "name": "gameOver-loop",
+   "prefix": "komigameover",
+   "offsets": [
+    -1,
+    0
+   ],
+   "frameRate": 24,
+   "looped": true,
+   "flipX": false,
+   "flipY": false,
+   "frameIndices": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "name": "endConv",
+   "prefix": "endkun",
+   "offsets": [
+    -1,
+    2
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false
+  }
+ ]
+}

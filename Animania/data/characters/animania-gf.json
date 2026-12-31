@@ -1,0 +1,276 @@
+{
+ "version": "1.0.1",
+ "name": "Girlfriend (NoSpeakers)",
+ "assetPath": "shared:characters/amtake/gf/gf-standart",
+ "renderType": "animateatlas",
+ "singTime": 6.1,
+ "flipX": false,
+ "startingAnimation": "danceRight",
+ "offsets": [
+  0.0,
+  -100.0
+ ],
+ "cameraOffsets": [
+  700.0,
+  250.0
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false,
+  "useRenderTexture": false,
+  "filterQuality": 1,
+  "cacheOnLoad": false,
+  "swfMode": false
+ },
+ "healthIcon": {
+  "id": "animania-gf",
+  "offsets": [
+   0,
+   0
+  ]
+ },
+ "animations": [
+  {
+   "name": "danceLeft",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameIndices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameIndices": [
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count three",
+   "prefix": "count three",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count two",
+   "prefix": "count two",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "count one",
+   "prefix": "count one",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "cheer",
+   "prefix": "cheer",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "hey",
+   "prefix": "cheer",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "combo100",
+   "prefix": "cheer",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "sob",
+   "prefix": "sob",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "drop80",
+   "prefix": "sob",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "fresh solo",
+   "prefix": "fresh solo",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceLeft-drop",
+   "prefix": "drop dance left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight-drop",
+   "prefix": "drop dance right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "pre-dance",
+   "prefix": "pre dance",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceLeft-dance",
+   "prefix": "dance left",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight-dance",
+   "prefix": "dance right",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "end-dance",
+   "prefix": "end dance",
+   "offsets": [
+    0,
+    0
+   ],
+   "animType": "framelabel"
+  },
+  {
+   "name": "normal-talk",
+   "prefix": "normal talk",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  },
+  {
+   "name": "happy-talk",
+   "prefix": "happy talk",
+   "offsets": [
+    0,
+    0
+   ],
+   "looped": true,
+   "animType": "framelabel"
+  }
+ ]
+}

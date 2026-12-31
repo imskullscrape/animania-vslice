@@ -1,0 +1,268 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaPhoneCallSong extends Song
+{
+  public function new()
+  {
+    super('animania-phone-call');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  var black:FunkinSprite = null;
+  var intro:Dynamic = null;
+  // The characters on the phone, while the others are on stage.
+  var onPhone:Array<Dynamic> = null;
+
+  function begin():Void
+  {
+    onPhone = null;
+    core().scriptSet('flipped', true);
+    black = core().scriptCall('makeSheet', [0xFF000000, 1, false]);
+    black.zIndex = 5999;
+    intro = game.currentStage.getNamedProp('introText');
+    startOver();
+  }
+
+  function countdown(event, first:Bool):Void
+  {
+    core().scriptSet('quiet', true);
+  }
+
+  function startOver():Void
+  {
+    var mods = core();
+    game.camHUD.alpha = 0;
+    game.disableKeys = true;
+    for (sprite in [black, intro]) FlxTween.cancelTweensOf(sprite);
+    black.alpha = 1;
+    intro.alpha = 0;
+    intro.cameras = [game.camCutscene];
+    intro.scrollFactor.set(0, 0);
+    intro.scale.set(0.8, 0.8);
+    intro.updateHitbox();
+    intro.screenCenter();
+    if (game.currentStage.getGirlfriend() != null) game.currentStage.getGirlfriend().visible = false;
+
+    // They sit on the other side here.
+    var player = game.playerStrumline;
+    var opponent = game.opponentStrumline;
+    for (line in [player, opponent]) FlxTween.cancelTweensOf(line);
+    mods.scriptCall('resetLines');
+    mods.scriptCall('resizeLine', [0, 1.05]);
+    mods.scriptCall('resizeLine', [1, 0.95]);
+    player.x -= FlxG.width / 2;
+    player.alpha = 0;
+    opponent.x += FlxG.width;
+    opponent.alpha = 0;
+    mods.scriptCall('setMod', [0, 'tanWave', -0.15]);
+    mods.scriptCall('setBars', [100, 100, 0, null, null]);
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    if (onPhone != null) bringBack();
+    startOver();
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    core().scriptSet('flipped', false);
+    game = null;
+  }
+
+  function startedLate():Void
+  {
+    black.alpha = 0;
+    if (Conductor.instance.currentBeat >= 168) game.currentStage.getBoyfriend().idleSuffix = '-alt';
+  }
+
+  function shake():Void
+  {
+    game.camGame.shake(0.0005, 0.8);
+    game.camHUD.shake(0.001, 0.8);
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active() || black == null) return;
+    var beat:Int = event.beat;
+    var length:Float = Conductor.instance.beatLengthMs;
+    var mods = core();
+    var stage = game.currentStage;
+    var up:Float = Preferences.downscroll ? 1 : -1;
+    switch (beat)
+    {
+      case 1:
+        intro.animation.play('loop', true);
+        FlxTween.tween(intro, {alpha: 1}, 2.5, {ease: FlxEase.backOut});
+      case 11:
+        FlxTween.cancelTweensOf(intro);
+        FlxTween.tween(intro, {alpha: 0}, 2.5, {ease: FlxEase.backOut});
+      case 13:
+        FlxTween.tween(black, {alpha: 0}, 2.5, {ease: FlxEase.backOut});
+        // Tadano walks in.
+        var tadano = stage.getBoyfriend();
+        var x:Float = tadano.x;
+        tadano.x = x + 380;
+        FlxTween.tween(tadano, {x: x + 30}, 1.45, {
+          onComplete: function(_) { FlxTween.tween(tadano, {x: x}, 0.5, {ease: FlxEase.cubeOut}); }
+        });
+        tadano.playAnimation('intro', true, true);
+      case 16, 19, 23:
+        shake();
+      case 31:
+        game.camHUD.zoom = 1.1;
+        FlxTween.tween(game.camHUD, {alpha: 1}, 0.35);
+        FlxTween.tween(game.playerStrumline, {alpha: 1}, 0.35);
+      case 33:
+        game.disableKeys = false;
+      case 166:
+        FlxTween.tween(game.opponentStrumline, {alpha: 0.5, x: FlxG.width / 2 + 96}, 1.35, {startDelay: 2, ease: FlxEase.cubeOut});
+        mods.scriptCall('setMod', [1, 'shake', 0]);
+        mods.scriptCall('easeMod', [1, 'shake', 0.05, 171 * length, length * 4, FlxEase.sineOut]);
+        mods.scriptCall('easeMod', [1, 'tanWave', 0.15, 171 * length, length, FlxEase.sineOut]);
+      case 168:
+        FlxTween.tween(stage.getBoyfriend(), {x: stage.getBoyfriend().x + 800}, 1.35, {ease: FlxEase.cubeOut});
+        // The camera finds him there from now on.
+        stage.getBoyfriend().cameraFocusPoint.x += 800;
+        stage.getBoyfriend().idleSuffix = '-alt';
+      case 232:
+        FlxTween.tween(game.opponentStrumline, {alpha: 1}, 1.35, {ease: FlxEase.cubeOut});
+        mods.scriptCall('setMod', [1, 'shake', 0]);
+        meet();
+      case 332:
+        game.disableKeys = true;
+        mods.scriptCall('tweenHud', [0, -250 * up, 1.75, FlxEase.smootherStepIn]);
+        for (line in [game.playerStrumline, game.opponentStrumline])
+        {
+          FlxTween.tween(line, {y: line.y + 250 * up, alpha: 0}, 1.75, {ease: FlxEase.smootherStepIn, startDelay: 0.5});
+        }
+      case 348:
+        FlxTween.tween(black, {alpha: 1}, 3);
+      default:
+    }
+    if (beat <= 232 || beat % 2 != 0) return;
+    for (side in 0...2)
+    {
+      mods.scriptCall('setMod', [side, 'scale', 1.05]);
+      mods.scriptCall('easeMod', [side, 'scale', side == 0 ? 0.95 : 1, beat * length, length, FlxEase.sineOut]);
+    }
+  }
+
+  // They hang up and meet each other.
+  function meet():Void
+  {
+    var stage = game.currentStage;
+    var tadano = stage.getBoyfriend(true);
+    var komi = stage.getDad(true);
+    onPhone = [tadano, komi];
+    for (character in onPhone)
+    {
+      FlxTween.cancelTweensOf(character);
+      character.visible = false;
+      stage.remove(character, true);
+    }
+    stage.scriptCall('standing', [true]);
+
+    var one = CharacterDataParser.fetchCharacter('animania-tadano-stand');
+    one.characterType = CharacterType.BF;
+    stage.addCharacter(one, CharacterType.BF);
+    one.zIndex = tadano.zIndex + 500;
+    one.setPosition(-175, 325);
+    var two = CharacterDataParser.fetchCharacter('animania-komi-stand');
+    two.characterType = CharacterType.DAD;
+    stage.addCharacter(two, CharacterType.DAD);
+    two.zIndex = komi.zIndex + 500;
+    two.setPosition(300, 325);
+    one.resetCameraFocusPoint();
+    two.resetCameraFocusPoint();
+    // Looking at either keeps both in the picture.
+    one.cameraFocusPoint.x += 90;
+    one.cameraFocusPoint.y -= 393;
+    two.cameraFocusPoint.x -= 865.5;
+    two.cameraFocusPoint.y -= 470;
+    stage.refresh();
+    game.camGame.flash(0xFFFFFFFF, 1.5);
+    game.cancelCameraZoomTween();
+    game.currentCameraZoom = 0.8 * game.stageZoom;
+  }
+
+  function bringBack():Void
+  {
+    var stage = game.currentStage;
+    for (old in [stage.getBoyfriend(true), stage.getDad(true)])
+    {
+      stage.remove(old, true);
+      old.destroy();
+    }
+    stage.addCharacter(onPhone[0], CharacterType.BF);
+    stage.addCharacter(onPhone[1], CharacterType.DAD);
+    for (character in onPhone) character.visible = true;
+    stage.scriptCall('standing', [false]);
+    stage.refresh();
+    onPhone = null;
+  }
+}

@@ -1,0 +1,48 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiAnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaNessieCharacter extends MultiAnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-nessie');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        if (direction == 1) playAnimation('getit', true, true); else playSingAnimation(direction, false, 'alt');
+      default:
+        playSingAnimation(direction, false, '');
+    }
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (event.beat != 116) return;
+    danceEvery = 0;
+    playAnimation('theend', true, true);
+  }
+}

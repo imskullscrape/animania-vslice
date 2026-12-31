@@ -1,0 +1,53 @@
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.event.SongEvent;
+
+class AnimaniaBopperSpeedEvent extends SongEvent
+{
+  public function new()
+  {
+    super('AnimaniaBopperSpeed');
+  }
+
+  override function getTitle():String
+  {
+    return 'Animania: Bopper Speed';
+  }
+
+  function num(value:Dynamic, fallback:Float):Float
+  {
+    if (value == null) return fallback;
+    var parsed:Float = Std.parseFloat('' + value);
+    return Math.isNaN(parsed) ? fallback : parsed;
+  }
+
+  override function handleEvent(data):Void
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || state.isMinimalMode || data.value == null) return;
+    var value = data.value;
+    var core = ModuleHandler.getModule('AnimaniaCore');
+
+    var bopper = null;
+    switch ('' + value.bopper)
+    {
+      case 'boyfriend', 'bf', 'player':
+        bopper = state.currentStage.getBoyfriend();
+      case 'dad', 'opponent':
+        bopper = state.currentStage.getDad();
+      case 'girlfriend', 'gf':
+        bopper = state.currentStage.getGirlfriend();
+      default:
+        bopper = state.currentStage.getNamedProp(value.bopper);
+    }
+    if (bopper != null) bopper.danceEvery = num(value.danceEvery, 1);
+  }
+
+}

@@ -1,0 +1,101 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.MultiAnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaBfChristmasCharacter extends MultiAnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-bf-christmas');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(direction, false, 'alt');
+      case 'cheer':
+        playAnimation('hey', true, false);
+      default:
+        playSingAnimation(direction, false, '');
+    }
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    if (!sings(event) || characterType != CharacterType.BF) return;
+    holdTimer = 0;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(event.note.noteData.getDirection(), true, 'alt');
+      default:
+        playSingAnimation(event.note.noteData.getDirection(), true, '');
+    }
+  }
+
+  // Winter Horrorland has its own way to die.
+  function deathSuffix():String
+  {
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null || state.currentStage.getDad() == null) return '';
+    return state.currentStage.getDad().characterId == 'animania-monster-plant' ? '-wh' : '';
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    var end:String = deathSuffix();
+    GameOverSubState.animationSuffix = end;
+    GameOverSubState.musicSuffix = '-animania-xmas' + end;
+    GameOverSubState.blueBallSuffix = '-animania-xmas' + end;
+  }
+
+  override function onAnimationFinished(name:String):Void
+  {
+    super.onAnimationFinished(name);
+    if (name == 'deathConfirm-wh') playAnimation('deathConfirm-wh-loop', true);
+  }
+
+  override function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
+  {
+    var over = GameOverSubState.instance;
+    if (over != null)
+    {
+      if (name == 'firstDeath' || name == 'firstDeath-wh') shader = null;
+      if (name == 'deathLoop') Conductor.instance.forceBPM(100);
+      if (name == 'deathConfirm')
+      {
+        over.targetCameraZoom *= 1.15;
+        over.cameraFollowPoint.x += 225;
+        over.cameraFollowPoint.y -= 75;
+      }
+    }
+    super.playAnimation(name, restart, ignoreOther, reversed);
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    Conductor.instance.forceBPM(null);
+  }
+}

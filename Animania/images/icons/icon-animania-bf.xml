@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextureAtlas imagePath="icon-animania-bf.png">
+	<!-- Created with Adobe Animate version 24.0.0.305 -->
+	<!-- http://www.adobe.com/products/animate.html -->
+	<SubTexture name="idle0000" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="toLosing0000" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="toLosing0001" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="toLosing0002" x="841" y="213" width="148" height="202" frameX="0" frameY="0" frameWidth="202" frameHeight="148" rotated="true"/>
+	<SubTexture name="toLosing0003" x="841" y="213" width="148" height="202" frameX="0" frameY="0" frameWidth="202" frameHeight="148" rotated="true"/>
+	<SubTexture name="toLosing0004" x="1" y="312" width="202" height="148"/>
+	<SubTexture name="toLosing0005" x="204" y="312" width="202" height="148"/>
+	<SubTexture name="toLosing0006" x="204" y="312" width="202" height="148"/>
+	<SubTexture name="toLosing0007" x="407" y="312" width="202" height="148"/>
+	<SubTexture name="toLosing0008" x="407" y="312" width="202" height="148"/>
+	<SubTexture name="toWinning0000" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="toWinning0001" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="toWinning0002" x="1" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0003" x="1" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0004" x="211" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0005" x="421" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0006" x="421" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0007" x="631" y="164" width="209" height="147"/>
+	<SubTexture name="toWinning0008" x="631" y="164" width="209" height="147"/>
+	<SubTexture name="losing0000" x="407" y="312" width="202" height="148"/>
+	<SubTexture name="fromLosing0000" x="407" y="312" width="202" height="148" frameX="-1" frameY="0" frameWidth="202" frameHeight="148" rotated="false"/>
+	<SubTexture name="fromLosing0001" x="407" y="312" width="202" height="148" frameX="-1" frameY="0" frameWidth="202" frameHeight="148" rotated="false"/>
+	<SubTexture name="fromLosing0002" x="204" y="312" width="202" height="148"/>
+	<SubTexture name="fromLosing0003" x="204" y="312" width="202" height="148"/>
+	<SubTexture name="fromLosing0004" x="1" y="312" width="202" height="148" frameX="-1" frameY="0" frameWidth="202" frameHeight="148" rotated="false"/>
+	<SubTexture name="fromLosing0005" x="841" y="213" width="148" height="202" frameX="-1" frameY="0" frameWidth="202" frameHeight="148" rotated="true"/>
+	<SubTexture name="fromLosing0006" x="841" y="213" width="148" height="202" frameX="-1" frameY="0" frameWidth="202" frameHeight="148" rotated="true"/>
+	<SubTexture name="fromLosing0007" x="610" y="312" width="196" height="135" frameX="-1" frameY="0" frameWidth="196" frameHeight="135" rotated="false"/>
+	<SubTexture name="fromLosing0008" x="610" y="312" width="196" height="135" frameX="-1" frameY="0" frameWidth="196" frameHeight="135" rotated="false"/>
+	<SubTexture name="toDeath0000" x="407" y="312" width="202" height="148"/>
+	<SubTexture name="toDeath0001" x="407" y="312" width="202" height="148"/>
+	<SubTexture name="toDeath0002" x="1" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0003" x="1" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0004" x="213" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0005" x="425" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0006" x="425" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0007" x="637" y="1" width="211" height="162"/>
+	<SubTexture name="toDeath0008" x="637" y="1" width="211" height="162"/>
+	<SubTexture name="death0000" x="637" y="1" width="211" height="162"/>
+	<SubTexture name="fromDeath0000" x="637" y="1" width="211" height="162" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="false"/>
+	<SubTexture name="fromDeath0001" x="637" y="1" width="211" height="162" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="false"/>
+	<SubTexture name="fromDeath0002" x="425" y="1" width="211" height="162" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="false"/>
+	<SubTexture name="fromDeath0003" x="425" y="1" width="211" height="162" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="false"/>
+	<SubTexture name="fromDeath0004" x="213" y="1" width="211" height="162"/>
+	<SubTexture name="fromDeath0005" x="849" y="1" width="156" height="211" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="true"/>
+	<SubTexture name="fromDeath0006" x="849" y="1" width="156" height="211" frameX="0" frameY="-6" frameWidth="211" frameHeight="162" rotated="true"/>
+	<SubTexture name="fromDeath0007" x="407" y="312" width="202" height="148" frameX="0" frameY="-6" frameWidth="202" frameHeight="148" rotated="false"/>
+	<SubTexture name="fromDeath0008" x="407" y="312" width="202" height="148" frameX="0" frameY="-6" frameWidth="202" frameHeight="148" rotated="false"/>
+	<SubTexture name="winning0000" x="631" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0000" x="631" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0001" x="631" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0002" x="421" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0003" x="421" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0004" x="211" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0005" x="1" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0006" x="1" y="164" width="209" height="147"/>
+	<SubTexture name="fromWinning0007" x="610" y="312" width="196" height="135"/>
+	<SubTexture name="fromWinning0008" x="610" y="312" width="196" height="135"/>
+</TextureAtlas>

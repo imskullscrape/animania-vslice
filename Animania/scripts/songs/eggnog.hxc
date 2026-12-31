@@ -1,0 +1,184 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaEggnogSong extends Song
+{
+  public function new()
+  {
+    super('animania-eggnog');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    game = null;
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  var flies:FlxRuntimeShader = null;
+  var time:Float = 0;
+  var cutsceneDone:Bool = false;
+
+  function begin():Void
+  {
+    cutsceneDone = false;
+    flies = core().scriptCall('loadShader', ['fireflies']);
+    var sprite = new FunkinSprite().makeSolidColor(Std.int(FlxG.width * 2.5), Std.int(FlxG.height * 2.5), 0xFF000000);
+    sprite.zIndex = 390;
+    sprite.scrollFactor.set(0.75, 0.75);
+    sprite.screenCenter();
+    sprite.blend = 0;
+    sprite.shader = flies;
+    flies.setFloat('iTime', 0);
+    flies.setFloat('iFireflyCount', 20);
+    flies.setFloat('iFarFireflyCount', 24);
+    flies.setFloat('uFireflySize', 0.01);
+    flies.setFloat('uGlowRange', 0.2);
+    flies.setFloatArray('iResolution', [sprite.width, sprite.height]);
+    game.currentStage.add(sprite);
+    game.currentStage.refresh();
+    core().scriptCall('keepZoom', [sprite, 0.35, 1]);
+
+    if (!PlayStatePlaylist.isStoryMode) return;
+    var black = core().scriptCall('makeSheet', [0xFF000000, 1, true]);
+    FlxTween.tween(black, {alpha: 0}, 1, {ease: FlxEase.sineIn});
+  }
+
+  function countdown(event, first:Bool):Void {}
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    game.currentStage.getNamedProp('snowman').alpha = 1;
+    game.currentStage.getNamedProp('cops').canPlayOtherAnims = true;
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (!active() || flies == null) return;
+    time += event.elapsed * 0.25;
+    flies.setFloat('iTime', time);
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active()) return;
+    var stage = game.currentStage;
+    switch (event.beat)
+    {
+      case 221:
+        FlxTween.tween(stage.getNamedProp('snowman'), {alpha: 0.4}, 0.25, {ease: FlxEase.backOut});
+      case 222:
+        // A snowball for Boyfriend.
+        stage.getNamedProp('cops').canPlayOtherAnims = true;
+        stage.getNamedProp('cops').playAnimation('throw', true, true);
+      case 224:
+        if (game.health > 0.3) game.health -= 0.2;
+      case 226:
+        stage.getDad().playAnimation('eggL', true, true);
+        FlxTween.tween(stage.getNamedProp('snowman'), {alpha: 1}, 0.25, {ease: FlxEase.backOut});
+      case 232, 284:
+        stage.getDad().idleSuffix = '-angry';
+        stage.getDad().shouldAlternate = false;
+      default:
+    }
+  }
+
+  override function onSongEnd(event):Void
+  {
+    super.onSongEnd(event);
+    if (!PlayStatePlaylist.isStoryMode || cutsceneDone || game == null) return;
+    cutsceneDone = true;
+    event.cancel();
+    var stage = game.currentStage;
+    var black = new FunkinSprite(-3000, -3000).makeSolidColor(6000, 6000, 0xFF000000);
+    black.zIndex = 999999;
+    black.alpha = 0;
+    stage.add(black);
+    stage.refresh();
+    var parents = stage.getDad();
+    parents.isDead = true;
+    game.tweenCameraZoom(1.5, 7.5, false, FlxEase.backOut);
+    game.tweenCameraToPosition(-550, -70, 7.25, FlxEase.backOut);
+
+    new FlxTimer().start(1.75, function(_)
+    {
+      parents.canPlayOtherAnims = true;
+      parents.playAnimation('endCutscene', true, true);
+      FunkinSound.playOnce(Paths.sound('animania/stages/CityMall/parentsPress'));
+      parents.animation.onFrameChange.add(function(name, number, index)
+      {
+        if (number != 39 || black.alpha == 1) return;
+        game.camHUD.alpha = 0;
+        FunkinSound.playOnce(Paths.sound('animania/stages/CityMall/lightsOff'));
+        black.alpha = 1;
+        parents.zIndex = 1000000;
+        stage.refresh();
+      });
+    });
+    new FlxTimer().start(6.75, function(_) { game.endSong(true); });
+  }
+}

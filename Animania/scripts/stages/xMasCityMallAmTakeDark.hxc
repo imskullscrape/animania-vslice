@@ -1,0 +1,201 @@
+import flixel.addons.display.FlxBackdrop;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.shaders.AdjustColorShader;
+import funkin.graphics.shaders.DropShadowShader;
+import funkin.graphics.shaders.RuntimeRainShader;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.character.CharacterType;
+import funkin.play.stage.Stage;
+import funkin.util.FlxTweenUtil;
+
+class AnimaniaCityMallDarkStage extends Stage
+{
+  public function new()
+  {
+    super('animania-xMasCityMallAmTakeDark');
+  }
+
+  // What AnimaniaCore needs to know about this stage.
+  public function getAnimaniaInfo():Dynamic
+  {
+    return {
+      // Where the camera looks at each character.
+      focus: {bf: [250, -35], dad: [-450, -90], gf: [-150, -50]},
+      // Where ratings appear, relative to the usual place.
+      ratings: [-450, -150],
+      speed: 0.8,
+      pauseMusic: '-amtake5',
+      // Props that zoom less than the camera: [name, how much, zoom at which they have their own size]
+      zoom: []
+    };
+  }
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  var tvs:Array<FunkinSprite> = [];
+  var railGuys:Array<Dynamic> = [];
+  var snowShader:FlxRuntimeShader = null;
+  var snowTime:Float = 0;
+  var snow:FunkinSprite = null;
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    core().scriptCall('chooseVocals');
+    railGuys = [];
+    for (name in ['rail-guys-far', 'rail-guys-bobby', 'rail-guys-left', 'rail-guys-miku', 'rail-guys-monster', 'rail-guys-right'])
+    {
+      var prop = getNamedProp(name);
+      if (prop != null) railGuys.push([prop, prop.y]);
+    }
+    var left = makeTV(-1800, 'tvl', 6);
+    left.flipX = true;
+    tvs = [left, makeTV(980, 'tvr', 7)];
+
+    for (name in ['tree-crushers', 'meat-boy', 'c-toy-1', 'c-toy-2', 'alien_ship', 'zonet', 'casset', 'gang', 'coolbud', 'cops', 'bandage_girl', 'santa', 'snowfg', 'snowman'])
+    {
+      if (getNamedProp(name) != null) getNamedProp(name).shader = getNight();
+    }
+
+    snowShader = core().scriptCall('loadShader', ['snow']);
+    snow = new FunkinSprite().makeSolidColor(Std.int(FlxG.width * 3.5), Std.int(FlxG.height * 3.5), 0xFF99BBFF);
+    snow.zIndex = 395;
+    snow.scrollFactor.set(1.2, 1.2);
+    snow.screenCenter();
+    snow.shader = snowShader;
+    snowShader.setFloatArray('uResolution', [snow.width, snow.height]);
+    snowShader.setFloat('uDensity', 0.35);
+    snowShader.setFloat('uFlakeSize', 2.0);
+    snowShader.setFloat('uFallSpeed', 0.75);
+    snowShader.setFloat('uWindStrength', 4.0);
+    snowShader.setFloat('uTwinkle', 0.9);
+    snowShader.setFloat('uOpacity', 0.75);
+    add(snow);
+    refresh();
+  }
+
+  // The cameras of the mall; every now and then they switch.
+  function makeTV(x:Float, name:String, scenes:Int):FunkinSprite
+  {
+    var tv = FunkinSprite.createTextureAtlas(x, -690, 'stages/xMassCityMallDark/' + name, 'shared');
+    tv.zIndex = 70;
+    tv.scrollFactor.set(0.875, 0.875);
+    tv.anim.addByFrameLabel('noise', 'noise', 24, false);
+    for (i in 0...scenes) tv.anim.addByFrameLabel('scene' + i, 'f' + (i + 1), 24, true);
+    tv.anim.play('noise', true);
+    add(tv);
+    return tv;
+  }
+
+  var night:FlxRuntimeShader = null;
+
+  // Everything that has no dark version of its own is recoloured.
+  function getNight():FlxRuntimeShader
+  {
+    if (night != null) return night;
+    night = core().scriptCall('loadShader', ['hsvBlended']);
+    night.setFloatArray('blendColor', [125 / 255, 110 / 255, 184 / 255, 204 / 255]);
+    night.setInt('iBlendMode', 9);
+    night.setFloat('hue', -35.0);
+    night.setFloat('contrast', 1.0);
+    night.setFloat('brightness', 1.0);
+    night.setFloat('saturation', 0.0);
+    return night;
+  }
+
+  override function addCharacter(character, charType):Void
+  {
+    super.addCharacter(character, charType);
+    character.useRenderTexture = true;
+    character.shader = getNight();
+    if (character.characterId != 'animania-gf-christmas') return;
+    var snow = character.scriptCall('getSnow');
+    if (snow != null) snow.shader = getNight();
+  }
+
+  override function onGameOver(event):Void
+  {
+    super.onGameOver(event);
+    getBoyfriend().shader = null;
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    getBoyfriend().shader = getNight();
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (snowShader == null) return;
+    snowTime += event.elapsed;
+    snowShader.setFloat('uTime', snowTime);
+    for (i in 0...tvs.length)
+    {
+      if (tvs[i].getCurrentAnimation() == 'noise' && tvs[i].isAnimationFinished()) tvs[i].anim.play('scene' + FlxG.random.int(0, 5 + i), true);
+    }
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (snow == null) return;
+    core().scriptCall('keepZoom', [snow, 0.35, 1]);
+    snow = null;
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    for (tv in tvs) if (FlxG.random.bool(10)) tv.anim.play('noise', true);
+    if (event.beat % 2 != 0) return;
+    for (bopper in railGuys) bop(bopper[0], bopper[1]);
+  }
+
+  function bop(prop:Dynamic, y:Float):Void
+  {
+    prop.y = y + 10;
+    new FlxTimer().start(2 / 24, function(_) { prop.y = y + 7.5; });
+    new FlxTimer().start(4 / 24, function(_) { prop.y = y + 2.5; });
+    new FlxTimer().start(6 / 24, function(_) { prop.y = y; });
+  }
+
+  // The cops find your mistakes very funny.
+  function laugh():Void
+  {
+    var cops = getNamedProp('cops');
+    if (cops == null || cops.getCurrentAnimation() == 'throw') return;
+    cops.playAnimation('laugh', true, true);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    super.onNoteHit(event);
+    if (event.isComboBreak && event.note.noteData.getMustHitNote()) laugh();
+  }
+
+  override function onNoteGhostMiss(event):Void
+  {
+    super.onNoteGhostMiss(event);
+    laugh();
+  }
+
+  override function onNoteMiss(event):Void
+  {
+    super.onNoteMiss(event);
+    if (!event.eventCanceled && event.note.kind != 'animania-solotime') laugh();
+  }
+}

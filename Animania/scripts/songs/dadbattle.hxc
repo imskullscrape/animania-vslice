@@ -1,0 +1,402 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaDadbattleSong extends Song
+{
+  public function new()
+  {
+    super('animania-dadbattle');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  // Dad's arrows float behind him; this is where they rest.
+  static final REST_X:Float = -200;
+  static final REST_Y:Float = -232;
+
+  var chroma:FlxRuntimeShader = null;
+  var rays:FlxRuntimeShader = null;
+  var raysSprite:FunkinSprite = null;
+  var danger:FlxRuntimeShader = null;
+  var dangerBar:FunkinSprite = null;
+  var dangerTime:Float = -300;
+  var mirrors:Array<Dynamic> = [];
+  var mirrorShaders:Array<FlxRuntimeShader> = [];
+  var time:Float = 0;
+  var resting:Bool = true;
+  var video:FunkinVideoSprite = null;
+  var videoOn:Bool = false;
+  var black:FunkinSprite = null;
+
+  function begin():Void
+  {
+    var stage = game.currentStage;
+    var line = game.opponentStrumline;
+    game.remove(line, false);
+    stage.add(line);
+    line.cameras = [game.camGame];
+    line.scrollFactor.set(1, 1);
+    line.isDownscroll = true;
+    line.y = 24;
+    line.zIndex = stage.getDad().zIndex - 2;
+    core().scriptCall('resizeLine', [1, 1.15]);
+
+    makeMirrors();
+
+    danger = core().scriptCall('loadShader', ['danger']);
+    danger.setFloatArray('gradientColor', [1.0, 0.0, 0.0]);
+    dangerBar = new FunkinSprite(276, core().scriptGet('barLeft').y).loadTexture('ui/healthbar/WHITEBAR');
+    dangerBar.flipY = Preferences.downscroll;
+    dangerBar.shader = danger;
+    core().scriptCall('addHud', [dangerBar, 803]);
+
+    var glow = stage.getNamedProp('holygrad');
+    rays = core().scriptCall('loadShader', ['godRays']);
+    raysSprite = new FunkinSprite().makeSolidColor(Std.int(FlxG.width * 1.5), FlxG.height, 0xFF000000);
+    raysSprite.scrollFactor.set(1, 0);
+    raysSprite.screenCenter();
+    raysSprite.zIndex = glow.zIndex - 2;
+    raysSprite.blend = 0;
+    raysSprite.shader = rays;
+    rays.setFloatArray('rayColor', [1.3, 1.2, 0.9]);
+    rays.setFloatArray('resolution', [raysSprite.width, raysSprite.height]);
+    stage.add(raysSprite);
+    core().scriptCall('keepZoom', [raysSprite, 0, 1]);
+    stage.refresh();
+    game.refresh();
+
+    // Ready it now, so that it starts in time.
+    video = new FunkinVideoSprite(0, 0);
+    var clip = video;
+    clip.bitmap.onFormatSetup.add(function()
+    {
+      clip.setGraphicSize(FlxG.width, FlxG.height);
+      clip.updateHitbox();
+      clip.screenCenter();
+    });
+    clip.bitmap.onEndReached.add(function() { endVideo(); });
+    clip.scrollFactor.set(0, 0);
+    clip.cameras = [core().scriptCall('getUnderCamera')];
+    clip.zIndex = 7000;
+    clip.visible = false;
+    clip.load(Paths.videos('ANIMANIA_DADBATTLE_SOLOTIME_CUTSCENE'), [':no-audio']);
+    game.add(clip);
+
+    startOver();
+  }
+
+  // Everyone is mirrored on the wet floor.
+  function makeMirrors():Void
+  {
+    mirrors = [];
+    mirrorShaders = [];
+    var stage = game.currentStage;
+    for (i in 0...2)
+    {
+      var original = i == 0 ? stage.getBoyfriend() : stage.getDad();
+      var mirror = CharacterDataParser.fetchCharacter(original.characterId);
+      if (mirror == null) continue;
+      mirror.characterType = CharacterType.OTHER;
+      mirror.useRenderTexture = true;
+      mirror.flipX = i == 0 ? original.flipX : false;
+      mirror.flipY = true;
+      mirror.scrollFactor.set(original.scrollFactor.x, original.scrollFactor.y);
+      mirror.scale.set(original.scale.x, original.scale.y * 0.75);
+      mirror.zIndex = original.zIndex - 1;
+      var shader = core().scriptCall('loadShader', ['reflection']);
+      shader.setFloat('bend', i == 0 ? 0.05 : 0.1);
+      shader.setFloat('rightBend', i == 0 ? 0.0 : 0.11);
+      mirror.shader = shader;
+      mirror.setPosition(original.x - (i == 0 ? 25 : 45), original.y + original.height / (i == 0 ? 1.27 : 1.3));
+      if (i == 0) mirror.skew.x = -5;
+      else
+        mirror.skew.set(-7, -11);
+      stage.add(mirror);
+      mirrorShaders.push(shader);
+      mirrors.push([mirror, original]);
+    }
+  }
+
+  function updateMirrors():Void
+  {
+    for (pair in mirrors)
+    {
+      var name:String = pair[1].getCurrentAnimation();
+      var now = pair[1].animation.curAnim;
+      if (now == null || !pair[0].hasAnimation(name)) continue;
+      if (pair[0].getCurrentAnimation() != name)
+      {
+        pair[0].canPlayOtherAnims = true;
+        pair[0].playAnimation(name, true);
+      }
+      if (pair[0].animation.curAnim != null) pair[0].animation.curAnim.curFrame = now.curFrame;
+    }
+  }
+
+  function countdown(event, first:Bool):Void
+  {
+    core().scriptSet('quiet', true);
+  }
+
+  function startOver():Void
+  {
+    var stage = game.currentStage;
+    var mods = core();
+    videoOn = false;
+    resting = true;
+    game.disableKeys = false;
+    if (black != null) black.alpha = 0;
+    game.playerStrumline.alpha = 1;
+    stage.getBoyfriend().idleSuffix = '-angry';
+    stage.getBoyfriend().dance(true);
+    stage.getDad().idleSuffix = '';
+    for (sprite in [stage.getNamedProp('holygrad'), raysSprite])
+    {
+      FlxTween.cancelTweensOf(sprite);
+      sprite.alpha = 0;
+    }
+    mods.scriptCall('tweenHud', [0, 0, 0, null]);
+    mods.scriptCall('setBars', [40, 40, 0, null, null]);
+
+    var beat:Float = Conductor.instance.beatLengthMs;
+    mods.scriptCall('setMod', [1, 'alpha', 0]);
+    mods.scriptCall('setMod', [1, 'tipToe', 0.1]);
+    mods.scriptCall('setMod', [1, 'tipToeSize', 13]);
+    mods.scriptCall('setMod', [1, 'zigzag', 0.05]);
+    mods.scriptCall('setMod', [1, 'tipsy', 0.25]);
+    mods.scriptCall('setMod', [1, 'tipsySize', 30]);
+    mods.scriptCall('setMod', [1, 'shake', 0.05]);
+    mods.scriptCall('setMod', [1, 'xOffset', REST_X]);
+    mods.scriptCall('setMod', [1, 'yOffset', REST_Y - 50]);
+    mods.scriptCall('easeMod', [1, 'alpha', 0.5, 31 * beat, beat / 2, FlxEase.quadOut]);
+    mods.scriptCall('easeMod', [1, 'yOffset', REST_Y, 31 * beat, beat / 2, FlxEase.circOut]);
+
+    if (game.currentDifficulty == 'hard') mods.scriptCall('setMod', [0, 'tanWave', 0.35]);
+    for (lane in 0...4)
+    {
+      mods.scriptCall('setMod', [0, 'laneY', 50, lane]);
+      mods.scriptCall('setMod', [0, 'laneAlpha', 0, lane]);
+      var start:Float = (37 + 0.2 * lane) * beat;
+      mods.scriptCall('easeMod', [0, 'laneY', 0, start, beat, FlxEase.circOut, lane]);
+      mods.scriptCall('easeMod', [0, 'laneAlpha', 1, start, beat, FlxEase.quadOut, lane]);
+    }
+    mods.scriptCall('setMod', [0, 'xOffset', 50]);
+    mods.scriptCall('easeMod', [0, 'xOffset', 0, 37 * beat, beat * 2, FlxEase.circOut]);
+
+    // The colours of old camera films. Restarting removes all shaders.
+    chroma = mods.scriptCall('loadShader', ['chromaticAbberation']);
+    chroma.setFloat('strength', 0.0);
+    mods.scriptCall('addShader', [chroma]);
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    if (video != null && videoOn) video.visible = false;
+    if (video != null) video.stop();
+    startOver();
+  }
+
+  override function onPause(event):Void
+  {
+    super.onPause(event);
+    if (videoOn) video.pause();
+  }
+
+  override function onResume(event):Void
+  {
+    super.onResume(event);
+    if (videoOn) video.resume();
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    video = null;
+    videoOn = false;
+    game = null;
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (!active() || chroma == null || game.isGamePaused) return;
+    time += event.elapsed;
+    dangerTime += event.elapsed * game.healthLerp;
+    var part:Float = game.healthLerp / 2;
+    danger.setFloat('cutoff', 1 - part);
+    danger.setFloat('fadeSize', Math.max(0.01, part * 0.9));
+    danger.setFloat('gradientAlpha', Math.max(0, Math.cos(dangerTime * 3)) * core().scriptGet('hudAlpha'));
+    rays.setFloat('iTime', time);
+    chroma.setFloat('strength', game.currentStage.getNamedProp('fgRedOverlay').alpha / 8);
+    for (shader in mirrorShaders) shader.setFloat('iTime', time);
+    updateMirrors();
+
+    if (!resting && game.currentStage.getDad().getCurrentAnimation().indexOf('idle') != -1)
+    {
+      resting = true;
+      moveArrows(0, game.currentStage.getDad().idleSuffix == '' ? 0 : -50, 250);
+      core().scriptCall('setMod', [1, 'shake', 0.05]);
+    }
+    // Being held costs health as well.
+    if (Conductor.instance.songPosition < core().scriptGet('holding')[1] && game.health > 0.1) game.health -= 0.075 * event.elapsed;
+    if (videoOn && Conductor.instance.currentBeat > 290) endVideo();
+  }
+
+  function moveArrows(x:Float, y:Float, ms:Float):Void
+  {
+    var now:Float = Conductor.instance.songPosition;
+    core().scriptCall('easeMod', [1, 'xOffset', REST_X + x, now, ms, FlxEase.circOut]);
+    core().scriptCall('easeMod', [1, 'yOffset', REST_Y + y, now, ms, FlxEase.circOut]);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    super.onNoteHit(event);
+    if (!active() || event.eventCanceled || event.note.noteData.getMustHitNote()) return;
+    if (game.health > 0.1)
+    {
+      var angry:Bool = game.currentStage.getBoyfriend().idleSuffix != '';
+      game.health -= 0.0125 * (angry ? Math.max(1, game.health * 0.85) : 1);
+    }
+    resting = false;
+    var lane:Int = event.note.noteData.getDirection();
+    var x:Array<Float> = [-25, 0, 0, 35];
+    var y:Array<Float> = [0, 20, -45, 0];
+    core().scriptCall('setMod', [1, 'shake', 0.05]);
+    core().scriptCall('setMod', [1, 'shake', 0.75, lane]);
+    moveArrows(x[lane], y[lane], 100);
+  }
+
+  function endVideo():Void
+  {
+    if (!videoOn) return;
+    videoOn = false;
+    if (video != null)
+    {
+      video.stop();
+      video.visible = false;
+    }
+    if (game == null || PlayState.instance != game) return;
+    var stage = game.currentStage;
+    game.camGame.flash(0xFFFFFFFF, 1);
+    core().scriptCall('tweenHud', [1, 0, 0.3, FlxEase.quadOut]);
+    game.disableKeys = false;
+    stage.getBoyfriend().idleSuffix = '';
+    stage.getDad().idleSuffix = '-alt';
+    var red = stage.getNamedProp('fgRedOverlay');
+    FlxTween.cancelTweensOf(red);
+    FlxTween.tween(red, {alpha: 0}, 8, {startDelay: 1, ease: FlxEase.sineInOut});
+    // The sun comes out.
+    var glow = stage.getNamedProp('holygrad');
+    for (entry in [[glow, 0.6], [raysSprite, 0.1]])
+    {
+      FlxTween.tween(entry[0], {alpha: entry[1]}, 3, {startDelay: 2, ease: FlxEase.sineInOut});
+      FlxTween.tween(entry[0], {alpha: 0}, 6, {startDelay: 20.75, ease: FlxEase.sineInOut});
+    }
+    var now:Float = Conductor.instance.songPosition + 500;
+    core().scriptCall('setMod', [0, 'tipsySize', 16]);
+    core().scriptCall('setMod', [0, 'tipsySpeed', 0.5]);
+    core().scriptCall('easeMod', [0, 'tipsy', 0.65, now, 6500, FlxEase.circOut]);
+    core().scriptCall('easeMod', [0, 'tanWave', 0.65, now, 6500, FlxEase.circOut]);
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active()) return;
+    var beat:Int = event.beat;
+    var length:Float = Conductor.instance.beatLengthMs;
+    var mods = core();
+    if (beat > 283 && beat % 2 == 0)
+    {
+      mods.scriptCall('setMod', [0, 'scale', 1.1]);
+      mods.scriptCall('easeMod', [0, 'scale', 0.95, beat * length, length, FlxEase.sineOut]);
+    }
+    if (beat > 222 && beat < 250 && game.vocals != null) game.vocals.playerVolume = 1;
+
+    switch (beat)
+    {
+      case 31:
+        mods.scriptCall('tweenHud', [1, 0, 0.75, FlxEase.quadOut]);
+      case 223:
+        mods.scriptCall('easeMod', [0, 'laneAlpha', 0, beat * length, length, FlxEase.circOut]);
+        mods.scriptCall('tweenHud', [0, 0, 0.3, FlxEase.quadOut]);
+        if (video == null) return;
+        videoOn = true;
+        game.disableKeys = true;
+        video.visible = true;
+        video.play();
+      case 284:
+        mods.scriptCall('easeMod', [0, 'laneAlpha', 1, beat * length, length * 1.75, FlxEase.sineInOut]);
+      case 384:
+        mods.scriptCall('easeMod', [0, 'laneAlpha', 0, beat * length, length, FlxEase.sineIn]);
+        mods.scriptCall('easeMod', [0, 'yOffset', Preferences.downscroll ? 30 : -30, beat * length, length, FlxEase.sineIn]);
+        mods.scriptCall('tweenHud', [0, 50, 0.6, FlxEase.sineIn]);
+      case 392:
+        black = mods.scriptCall('makeSheet', [0xFF000000, 0, true]);
+        FlxTween.tween(black, {alpha: 1}, 2.5, {ease: FlxEase.sineOut});
+      default:
+    }
+  }
+}

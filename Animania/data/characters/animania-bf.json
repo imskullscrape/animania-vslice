@@ -1,0 +1,711 @@
+{
+ "version": "1.0.1",
+ "name": "Boyfriend",
+ "assetPath": "shared:characters/amtake/bf/bf-classic",
+ "renderType": "multianimateatlas",
+ "scale": 1,
+ "singTime": 4,
+ "danceEvery": 1,
+ "flipX": true,
+ "isPixel": false,
+ "startingAnimation": "idle",
+ "offsets": [
+  0.0,
+  12.5
+ ],
+ "cameraOffsets": [
+  0.0,
+  222.5
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false,
+  "useRenderTexture": false,
+  "filterQuality": 1,
+  "cacheOnLoad": false,
+  "swfMode": true
+ },
+ "healthIcon": {
+  "id": "animania-bf",
+  "scale": 1,
+  "offsets": [
+   10,
+   -10
+  ],
+  "flipX": false
+ },
+ "death": {
+  "cameraZoom": 1.1,
+  "cameraOffsets": [
+   -100,
+   50
+  ]
+ },
+ "animations": [
+  {
+   "name": "idle",
+   "prefix": "idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "hey",
+   "prefix": "hey",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "cheer",
+   "prefix": "hey",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss",
+   "prefix": "miss left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss",
+   "prefix": "miss down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss",
+   "prefix": "miss up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss",
+   "prefix": "miss right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt",
+   "prefix": "alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt",
+   "prefix": "alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt",
+   "prefix": "alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss-alt",
+   "prefix": "miss alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss-alt",
+   "prefix": "miss alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss-alt",
+   "prefix": "miss alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss-alt",
+   "prefix": "miss alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-fresh",
+   "prefix": "fresh left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-fresh",
+   "prefix": "fresh down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-fresh",
+   "prefix": "fresh up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-fresh",
+   "prefix": "fresh right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFTmiss-fresh",
+   "prefix": "miss fresh left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWNmiss-fresh",
+   "prefix": "miss fresh down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUPmiss-fresh",
+   "prefix": "miss fresh up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHTmiss-fresh",
+   "prefix": "miss fresh right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-beatbox",
+   "prefix": "beatbox left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-beatbox",
+   "prefix": "beatbox down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-beatbox",
+   "prefix": "beatbox up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-beatbox",
+   "prefix": "beatbox right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-blush",
+   "prefix": "blush left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-blush",
+   "prefix": "blush down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-blush",
+   "prefix": "blush up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-blush",
+   "prefix": "blush right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "cheer-alt",
+   "prefix": "alt hey",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "erect up",
+   "prefix": "erect up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "scared",
+   "prefix": "scared",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "bope",
+   "prefix": "bopeebo animation",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "idle-angry",
+   "prefix": "angry idle",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-angry",
+   "prefix": "angry left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-angry",
+   "prefix": "angry down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-angry",
+   "prefix": "angry up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-angry",
+   "prefix": "angry right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT-alt-angry",
+   "prefix": "angry alt left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN-alt-angry",
+   "prefix": "angry alt down",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt-angry",
+   "prefix": "angry alt up",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT-alt-angry",
+   "prefix": "angry alt right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "firstDeath",
+   "prefix": "death start",
+   "offsets": [
+    -677,
+    -411
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "assetPath": "characters/amtake/bf/bf-classic-dead",
+   "renderType": "sparrow"
+  },
+  {
+   "name": "deathLoop",
+   "prefix": "death loop",
+   "offsets": [
+    -700,
+    -420
+   ],
+   "frameRate": 24,
+   "looped": true,
+   "flipX": false,
+   "flipY": false,
+   "assetPath": "characters/amtake/bf/bf-classic-dead",
+   "renderType": "sparrow"
+  },
+  {
+   "name": "deathConfirm",
+   "prefix": "death enter",
+   "offsets": [
+    -701,
+    -336
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "flipX": false,
+   "flipY": false,
+   "assetPath": "characters/amtake/bf/bf-classic-dead",
+   "renderType": "sparrow"
+  }
+ ]
+}

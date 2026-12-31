@@ -1,0 +1,183 @@
+import flixel.addons.display.FlxBackdrop;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.shaders.AdjustColorShader;
+import funkin.graphics.shaders.DropShadowShader;
+import funkin.graphics.shaders.RuntimeRainShader;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.character.CharacterType;
+import funkin.play.stage.Stage;
+import funkin.util.FlxTweenUtil;
+
+class AnimaniaCityMallNastyStage extends Stage
+{
+  public function new()
+  {
+    super('animania-xMasCityMallNastyAmTake');
+  }
+
+  // What AnimaniaCore needs to know about this stage.
+  public function getAnimaniaInfo():Dynamic
+  {
+    return {
+      // Where the camera looks at each character.
+      focus: {bf: [-100, -400], dad: [-550, -650], gf: [-300, -500]},
+      // Where ratings appear, relative to the usual place.
+      ratings: [-630, -525],
+      speed: 0.8,
+      pauseMusic: '-amtake5',
+      // Props that zoom less than the camera: [name, how much, zoom at which they have their own size]
+      zoom: []
+    };
+  }
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  var tvs:Array<FunkinSprite> = [];
+  // [prop, speed, y]
+  var hangers:Array<Dynamic> = [];
+  var skull:FunkinSprite;
+  var creeps:FunkinSprite;
+  var hangTime:Float = 0;
+  var tint:AdjustColorShader;
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    core().scriptCall('chooseVocals');
+    tvs = [];
+    for (i in 0...2)
+    {
+      var tv = FunkinSprite.createTextureAtlas(i == 0 ? -2000 : 625, -915, 'stages/xMassCityMallNasty/TV', 'shared', {applyStageMatrix: true});
+      tv.zIndex = 75 + i;
+      tv.flipX = i == 0;
+      tv.scrollFactor.set(0.8, 0.8);
+      tv.anim.addByFrameLabel('off', 'off', 24, true);
+      tv.anim.addByFrameLabel('noise', 'noise', 24, true);
+      tv.anim.play('off', true);
+      add(tv);
+      tvs.push(tv);
+    }
+
+    hangers = [];
+    for (name in ['hangRUNMO', 'hangCRUSHERS', 'hangZONA', 'hangMUFFIN', 'hangDUDE'])
+    {
+      var prop = getNamedProp(name);
+      if (prop != null) hangers.push([prop, FlxG.random.float(0.25, 1.5), prop.y]);
+    }
+
+    skull = FunkinSprite.createSparrow(-200, -300, 'stages/xMassCityMallNasty/skull');
+    skull.animation.addByPrefix('y', 'skull-troll_gif', 24, false);
+    skull.scrollFactor.set(0.9, 0.9);
+    skull.setGraphicSize(750, 700);
+    skull.flipX = true;
+    skull.blend = 0;
+    skull.zIndex = 116;
+    skull.animation.onFinish.add(function(_) { FlxTween.tween(skull, {alpha: 0}, 0.35, {ease: FlxEase.smootherStepInOut}); });
+    add(skull);
+
+    creeps = FunkinSprite.createTextureAtlas(-1000, -325, 'stages/xMassCityMallNasty/bg creeps', 'shared', {applyStageMatrix: true});
+    creeps.zIndex = 114;
+    creeps.anim.addBySymbol('y', creeps.getDefaultSymbol(), 24, true);
+    creeps.anim.play('y', true);
+    creeps.scrollFactor.set(0.95, 0.95);
+    add(creeps);
+
+    var left = getNamedProp('tentacleLeft');
+    var right = getNamedProp('tentacleRight');
+    left.animation.onFinish.add(function(_) { left.alpha = 0; });
+    right.animation.onFinish.add(function(_) { right.alpha = 0; });
+    startOver();
+    refresh();
+  }
+
+  /** 'tick' is the warning, 'attack' the hit. */
+  public function tentacle(side:String, name:String):Void
+  {
+    var arm = getNamedProp('tentacle' + side);
+    arm.alpha = 1;
+    arm.animation.play(name, true);
+    if (side == 'Right') arm.offset.x = name == 'tick' ? 0 : 775;
+  }
+
+  public function getTint():AdjustColorShader
+  {
+    if (tint != null) return tint;
+    tint = new AdjustColorShader();
+    tint.hue = -10;
+    tint.saturation = -20;
+    return tint;
+  }
+
+  override function addCharacter(character, charType):Void
+  {
+    super.addCharacter(character, charType);
+    if (charType != CharacterType.BF) return;
+    character.useRenderTexture = true;
+    character.shader = getTint();
+  }
+
+  function startOver():Void
+  {
+    hangTime = 0;
+    skull.alpha = 0;
+    getNamedProp('tentacleLeft').alpha = 0;
+    getNamedProp('tentacleRight').alpha = 0;
+    FlxTween.cancelTweensOf(creeps);
+    creeps.y = 175;
+    for (tv in tvs) tv.anim.play('off', true);
+    for (hanger in hangers)
+    {
+      FlxTween.cancelTweensOf(hanger[0]);
+      hanger[0].y = hanger[2] - 750;
+    }
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    getBoyfriend().shader = getTint();
+    startOver();
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (skull == null) return;
+    switch (event.beat)
+    {
+      case 8:
+        for (tv in tvs) tv.anim.play('noise', true);
+      case 88:
+        FlxTween.tween(creeps, {y: -325}, 1.95, {ease: FlxEase.sineOut});
+        for (hanger in hangers)
+        {
+          FlxTween.tween(hanger[0], {y: hanger[2] - 50}, 0.85, {ease: FlxEase.cubeInOut, startDelay: FlxG.random.float(0, 0.75)});
+        }
+      case 148:
+        FlxTween.tween(skull, {alpha: 0.15}, 0.15, {ease: FlxEase.backOut});
+        skull.animation.play('y', true);
+      default:
+    }
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (skull == null || PlayState.instance == null || PlayState.instance.isPlayerDying) return;
+    if (Conductor.instance.currentBeat <= 92) return;
+    hangTime += event.elapsed;
+    for (hanger in hangers) hanger[0].y = hanger[2] - 50 - Math.sin(hangTime / 1.5 * hanger[1]) * 40;
+  }
+}

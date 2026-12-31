@@ -1,0 +1,75 @@
+import StringTools;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.play.PlayState;
+import funkin.play.notes.notekind.NoteKind;
+
+/** A note nobody can play: the character hits it early by itself and may do something special. */
+class AnimaniaFuckUpNoteKind extends NoteKind
+{
+  public function new()
+  {
+    super('animania-fuckup', 'Animania: Fuck Up', 'animania-fuckup', [
+      {name: 'Custom Anim', description: 'Animation', type: 'String', data: {defaultValue: ''}},
+      {name: 'valMin', description: 'Earliest (seconds)', type: 'Float', data: {min: -0.3, max: 0.3, step: 0.01, precision: 2, defaultValue: 0.1}},
+      {name: 'valMax', description: 'Latest (seconds)', type: 'Float', data: {min: -0.3, max: 0.3, step: 0.01, precision: 2, defaultValue: 0.2}},
+      {name: 'holdTimer', description: 'Extra time to hold', type: 'Float', data: {min: 0, max: 12, step: 0.1, precision: 2, defaultValue: 0}}
+    ], true);
+    noteStyleId = null;
+    scoreable = false;
+  }
+
+  override function onNoteIncoming(event):Void
+  {
+    super.onNoteIncoming(event);
+    var note = event.note;
+    var mine:Bool = note.noteData.getMustHitNote();
+    if (mine) note.hasBeenHit = true;
+    var name:String = param(note, 'Custom Anim', '');
+    var hold:Float = param(note, 'holdTimer', 0);
+    var early:Float = FlxG.random.float(param(note, 'valMin', 0.1), param(note, 'valMax', 0.2));
+    waiting.push([note, note.strumTime - early * 1000, name, hold, mine]);
+  }
+
+  // Notes to hit: [note, time, animation, hold, whether it is the player's]
+  var waiting:Array<Dynamic> = [];
+
+  function param(note:Dynamic, name:String, fallback:Dynamic):Dynamic
+  {
+    var value = note.getParam(name);
+    return value == null ? fallback : value;
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (waiting.length == 0) return;
+    var state = PlayState.instance;
+    if (state == null || state.currentStage == null)
+    {
+      waiting = [];
+      return;
+    }
+    var left:Array<Dynamic> = [];
+    for (entry in waiting)
+    {
+      // After a restart these are long gone.
+      if (entry[1] - Conductor.instance.songPosition > 5000 || !entry[0].alive) continue;
+      if (Conductor.instance.songPosition < entry[1])
+      {
+        left.push(entry);
+        continue;
+      }
+      var line = entry[4] ? state.playerStrumline : state.opponentStrumline;
+      var direction = entry[0].noteData.getDirection();
+      line.hitNote(entry[0], true);
+      line.playConfirm(direction);
+      var character = entry[4] ? state.currentStage.getBoyfriend() : state.currentStage.getDad();
+      if (character == null || entry[2] == '' || !character.hasAnimation(entry[2])) continue;
+      character.canPlayOtherAnims = true;
+      character.playAnimation(entry[2], true, true);
+      character.holdTimer = -entry[3];
+    }
+    waiting = left;
+  }
+}

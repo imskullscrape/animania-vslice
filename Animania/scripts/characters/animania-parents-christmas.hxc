@@ -1,0 +1,102 @@
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.graphics.FunkinSprite;
+import funkin.play.GameOverSubState;
+import funkin.play.PlayState;
+import funkin.play.character.AnimateAtlasCharacter;
+import funkin.play.character.CharacterType;
+
+class AnimaniaParentsChristmasCharacter extends AnimateAtlasCharacter
+{
+  public function new()
+  {
+    super('animania-parents-christmas');
+  }
+
+  function sings(event:Dynamic):Bool
+  {
+    if (event.eventCanceled) return false;
+    var kind:String = event.note.kind;
+    if (kind == 'noanim' || kind == 'animania-solotime' || kind == 'animania-fuckup') return false;
+    var mine:Bool = event.note.noteData.getMustHitNote();
+    return (mine && characterType == CharacterType.BF) || (!mine && characterType == CharacterType.DAD);
+  }
+
+  override function onNoteHit(event):Void
+  {
+    if (!sings(event)) return;
+    var direction = event.note.noteData.getDirection();
+    holdTimer = 0;
+    if (getCurrentAnimation() == 'bruh-hold') canPlayOtherAnims = true;
+    switch (event.note.kind)
+    {
+      case 'mom':
+        playSingAnimation(direction, false, 'alt' + idleSuffix);
+      case 'both':
+        playSingAnimation(direction, false, 'both' + idleSuffix);
+      case 'parents-miss':
+        idleSuffix = '-angry'; shouldAlternate = false;
+      default:
+        playSingAnimation(direction, false, idleSuffix.indexOf('angry') != -1 ? 'angry' : '');
+    }
+  }
+
+  override function playAnimation(name:String, restart:Bool = false, ignoreOther:Bool = false, reversed:Bool = false):Void
+  {
+    if (name == 'skibidi')
+    {
+      idleSuffix = '';
+      shouldAlternate = true;
+      danceEvery = 1;
+      canPlayOtherAnims = true;
+      return;
+    }
+    if (name == 'cocoaSoloLookLeft' || name == 'cocoaSoloLookRight') canPlayOtherAnims = true;
+    super.playAnimation(name, restart, ignoreOther, reversed);
+  }
+
+  override function onAnimationFinished(name:String):Void
+  {
+    switch (name)
+    {
+      case 'cocoaSolo', 'cocoaSoloLeft':
+        // Stay like this until it is their turn.
+        canPlayOtherAnims = false;
+        waiting = true;
+      case 'bruh':
+        // Not impressed, until they sing again.
+        super.onAnimationFinished(name);
+        canPlayOtherAnims = false;
+      case 'cocoaSoloLookLeft':
+        canPlayOtherAnims = true;
+        playAnimation('cocoaSoloLeft', true, true);
+      case 'cocoaSoloLookRight':
+        canPlayOtherAnims = true;
+        playAnimation('cocoaSolo', true, true);
+      default:
+        super.onAnimationFinished(name);
+    }
+  }
+
+  var waiting:Bool = false;
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (isDead || !waiting) return;
+    // They sing again.
+    if (getCurrentAnimation().indexOf('cocoaSolo') == -1) waiting = false;
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    idleSuffix = '';
+    shouldAlternate = true;
+    danceEvery = 2;
+    canPlayOtherAnims = true;
+    waiting = false;
+  }
+}

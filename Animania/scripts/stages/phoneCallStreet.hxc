@@ -1,0 +1,159 @@
+import flixel.addons.display.FlxBackdrop;
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.math.FlxMath;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.shaders.AdjustColorShader;
+import funkin.graphics.shaders.DropShadowShader;
+import funkin.graphics.shaders.RuntimeRainShader;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.character.CharacterType;
+import funkin.play.stage.Stage;
+import funkin.util.FlxTweenUtil;
+
+class AnimaniaPhoneStreetStage extends Stage
+{
+  public function new()
+  {
+    super('animania-phoneCallStreet');
+  }
+
+  // What AnimaniaCore needs to know about this stage.
+  public function getAnimaniaInfo():Dynamic
+  {
+    return {
+      // Where the camera looks at each character.
+      focus: {bf: null, dad: null, gf: null},
+      // Where ratings appear, relative to the usual place.
+      ratings: [180, 500],
+      speed: 2,
+      pauseMusic: '-phonecall',
+      // Props that zoom less than the camera: [name, how much, zoom at which they have their own size]
+      zoom: [
+        ['bushes right', 0.9, 1],
+        ['overlay-all', 0, 1]
+      ]
+    };
+  }
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  var leaves:Array<FunkinSprite> = [];
+  var bloom:FlxRuntimeShader = null;
+
+  override function buildStage():Void
+  {
+    super.buildStage();
+    core().scriptCall('chooseVocals');
+    leaves = [];
+
+    var sky = new FlxBackdrop(Paths.image('stages/phoneCallStreet/sky', 'shared'), 0x01, 0, 0);
+    sky.setPosition(0, -831.5);
+    sky.scrollFactor.set(0.1, 0.1);
+    sky.velocity.x = 20;
+    sky.scale.set(1.2, 1.2);
+    sky.zIndex = -13;
+    add(sky);
+
+    var shade = getNamedProp('lightShade');
+    shade.scrollFactor.set(0, 1);
+    shade.blend = 0;
+    shade.alpha = 0.1;
+    shade.scale.x = 5648;
+    shade.scale.y *= 2;
+    shade.updateHitbox();
+
+    standing(false);
+    for (i in 0...3) addLeaf();
+  }
+
+  /** Shows the street where they are on the phone, or the one where they meet. */
+  public function standing(yes:Bool):Void
+  {
+    for (name in ['stand-housesFAR', 'stand-houseBACK', 'stand-houseBushesBACK', 'stand-back', 'stand-lamp', 'stand-bushesR'])
+    {
+      if (getNamedProp(name) != null) getNamedProp(name).visible = yes;
+    }
+    for (name in ['far building', 'far city', 'far wall', 'house', 'bg trees', 'back', 'backPillar', 'road', 'bushes right', 'lightShade', 'introText', 'overlay-all'])
+    {
+      if (getNamedProp(name) != null) getNamedProp(name).visible = !yes;
+    }
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (bloom == null) addBloom();
+  }
+
+  function addBloom():Void
+  {
+    bloom = core().scriptCall('loadShader', ['bloom']);
+    bloom.setFloatArray('blurSize', [50.0, 50.0]);
+    bloom.setFloat('quality', 2.0);
+    core().scriptCall('addShader', [bloom]);
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    addBloom();
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    bloom = null;
+  }
+
+  override function addCharacter(character, charType):Void
+  {
+    super.addCharacter(character, charType);
+    if (charType == CharacterType.DAD) character.scrollFactor.set(0.9, 0.95);
+  }
+
+  function addLeaf():Void
+  {
+    var leaf = FunkinSprite.createSparrow(0, 0, 'stages/phoneCallStreet/leafs');
+    leaf.animation.addByPrefix('y', 'leaf', 24, true);
+    leaf.zIndex = 900;
+    dropLeaf(leaf);
+    add(leaf);
+    leaves.push(leaf);
+    refresh();
+  }
+
+  function dropLeaf(leaf:FunkinSprite):Void
+  {
+    leaf.setPosition(FlxG.random.float(-1500, 1500), FlxG.random.float(-150, 50));
+    leaf.velocity.set(FlxG.random.float(-225, 275), FlxG.random.float(225, 450));
+    leaf.angularVelocity = FlxG.random.float(-25, 65);
+    var size:Float = FlxG.random.float(1.1, 1.35);
+    leaf.scale.set(size, size);
+    leaf.scrollFactor.x = FlxG.random.float(0.9, 1.1);
+    leaf.animation.play('y', true, false, FlxG.random.int(1, 9));
+    if (leaf.animation.curAnim != null) leaf.animation.curAnim.frameRate = FlxG.random.int(4, 24);
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    for (leaf in leaves) if (leaf.y > 1550) dropLeaf(leaf);
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (PlayState.instance == null || PlayState.instance.isPlayerDying) return;
+    if (leaves.length <= 9 && FlxG.random.bool(10)) addLeaf();
+  }
+}

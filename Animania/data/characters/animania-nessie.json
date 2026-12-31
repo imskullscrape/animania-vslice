@@ -1,0 +1,129 @@
+{
+ "version": "1.0.1",
+ "name": "Nessie",
+ "assetPath": "shared:characters/extra/manager/nessie",
+ "renderType": "multianimateatlas",
+ "singTime": 8,
+ "danceEvery": 1,
+ "startingAnimation": "danceLeft",
+ "offsets": [
+  -40,
+  115
+ ],
+ "cameraOffsets": [
+  160.0,
+  115.0
+ ],
+ "atlasSettings": {
+  "applyStageMatrix": false
+ },
+ "healthIcon": {
+  "id": "animania-nessie",
+  "scale": 1.05,
+  "offsets": [
+   4,
+   -14
+  ]
+ },
+ "animations": [
+  {
+   "name": "danceLeft",
+   "prefix": "dance left",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "danceRight",
+   "prefix": "dance right",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singLEFT",
+   "prefix": "nesseft",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singDOWN",
+   "prefix": "nessown",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP",
+   "prefix": "nessup",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singUP-alt",
+   "prefix": "nessaltup",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "singRIGHT",
+   "prefix": "nessight",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "getit",
+   "prefix": "nessgetit",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  },
+  {
+   "name": "theend",
+   "prefix": "nessendsong",
+   "offsets": [
+    0,
+    0
+   ],
+   "frameRate": 24,
+   "looped": false,
+   "animType": "framelabel"
+  }
+ ]
+}

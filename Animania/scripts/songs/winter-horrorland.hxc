@@ -1,0 +1,798 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaWinterHorrorlandSong extends Song
+{
+  public function new()
+  {
+    super('animania-winter-horrorland');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    game = null;
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  function begin():Void
+  {
+    seenIntro = false;
+    var stage = game.currentStage;
+    dark = stage.getNamedProp('darkLight');
+    tint = stage.getNamedProp('blend2');
+    snowman = stage.getNamedProp('snowman');
+    snowmanX = snowman.x;
+    warning = new FlxText(0, FlxG.height - 65, FlxG.width, 'PRESS SPACE TO DODGE OR ATTACK', 32);
+    warning.setFormat(Paths.font('vcr.ttf'), 32, 0xFFFFC0CB, 'center');
+    warning.scrollFactor.set(0, 0);
+    warning.cameras = [game.camCutscene];
+    game.add(warning);
+
+    makeSnow();
+    makeFight();
+    // Nothing of the monster's arrows is seen.
+    game.opponentStrumline.x -= FlxG.width / 1.5;
+    startOver();
+  }
+
+  var seenIntro:Bool = false;
+  var dark:Dynamic;
+  var tint:Dynamic;
+  var snowman:Dynamic;
+  var snowmanX:Float = 0;
+  var warning:FlxText;
+  var cover:FunkinSprite = null;
+
+  function startOver():Void
+  {
+    chroma = core().scriptCall('loadShader', ['chromaticAbberation']);
+    core().scriptCall('addShader', [chroma]);
+    setChroma(0, 0, null);
+    for (sprite in [dark, tint, snowman, warning, snow]) FlxTween.cancelTweensOf(sprite);
+    dark.alpha = 1;
+    tint.alpha = 0.25;
+    snowman.alpha = 1;
+    snowman.x = snowmanX + 350;
+    warning.alpha = 0;
+    game.camHUD.alpha = 0;
+    game.opponentStrumline.alpha = 0;
+    for (ha in laughs) removeLaugh(ha);
+    laughs = [];
+    if (cover != null) cover.alpha = 0;
+    snowSpeed = 1.0;
+    snow.color = 0xFFDEADB9;
+    snow.alpha = 0.55;
+    snowShader.setFloat('iWidth', 0.2);
+    snowShader.setFloat('iSpeed', 0.6);
+    stopFight();
+    core().scriptSet('stolen', isHard() ? 1.0 : 0.0);
+  }
+
+  function isHard():Bool
+  {
+    return game.currentDifficulty == 'hard';
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    startOver();
+  }
+
+  // ----------------------------------------------------------------- intro
+
+  function countdown(event, first:Bool):Void
+  {
+    var bf = game.currentStage.getBoyfriend().cameraFocusPoint;
+    if (first && !seenIntro)
+    {
+      seenIntro = true;
+      event.cancel();
+      playIntro();
+      return;
+    }
+    core().scriptSet('quiet', true);
+    core().scriptCall('setBars', [110, 110, 0, null, null]);
+    if (!first && !introRunning)
+    {
+      game.tweenCameraToPosition(bf.x + 450, bf.y + 300, 0);
+      game.tweenCameraZoom(1.6, 0, false);
+      var black = core().scriptCall('makeSheet', [0xFF000000, 1, false]);
+      FlxTween.tween(black, {alpha: 0}, 1.8, {ease: FlxEase.backOut});
+    }
+    introRunning = false;
+    game.isInCutscene = false;
+    setChroma(0.05, 2, FlxEase.sineInOut);
+  }
+
+  var introRunning:Bool = false;
+
+  function later(seconds:Float, what:Dynamic):Void
+  {
+    var state = game;
+    new FlxTimer().start(0.15 + seconds, function(_) { if (PlayState.instance == state && introRunning) what(); });
+  }
+
+  function playIntro():Void
+  {
+    introRunning = true;
+    game.isInCutscene = true;
+    setChroma(0.1, 0, null);
+    var stage = game.currentStage;
+    var bf = stage.getBoyfriend();
+    var monster = stage.getDad();
+    var spot = bf.cameraFocusPoint;
+    var black = core().scriptCall('makeSheet', [0xFF000000, 1, false]);
+    var x:Float = spot.x + 450;
+    var y:Float = spot.y + 300;
+    game.tweenCameraToPosition(x, y, 0);
+
+    var actor = FunkinSprite.createTextureAtlas(bf.x + 592, bf.y + 208, 'stages/xMassCityMallNasty/intro-cutscene', 'shared', {applyStageMatrix: false});
+    actor.anim.addBySymbol('y', actor.getDefaultSymbol(), 24, false);
+    actor.zIndex = bf.zIndex + 15;
+    actor.useRenderTexture = true;
+    actor.shader = stage.scriptCall('getTint');
+    actor.anim.onFinish.add(function(_)
+    {
+      actor.visible = false;
+      bf.visible = true;
+    });
+    bf.visible = false;
+    stage.add(actor);
+    stage.refresh();
+    var bars = core();
+
+    later(0, function()
+    {
+      FunkinSound.playOnce(Paths.sound('animania/lemon-intro'));
+      actor.anim.play('y', true);
+      FlxTween.tween(black, {alpha: 0}, 0.5, {ease: FlxEase.sineOut});
+      game.tweenCameraZoom(2, 0, false);
+      game.tweenCameraZoom(1.8, 0.75, false, FlxEase.cubeOut);
+    });
+    later(33 / 24, function()
+    {
+      game.tweenCameraZoom(1.7, 13 / 24, false, FlxEase.quadInOut);
+      game.tweenCameraToPosition(x + 120, y - 50, 13 / 24, FlxEase.quadInOut);
+      setChroma(0, 0.15, FlxEase.sineOut);
+      bars.scriptCall('setBars', [85, 85, 1.1, FlxEase.backOut, FlxEase.backOut]);
+    });
+    later(90 / 24, function()
+    {
+      game.tweenCameraZoom(0.9, 26 / 24, false, FlxEase.quadInOut);
+      game.tweenCameraToPosition(-250, -500, 26 / 24, FlxEase.quadInOut);
+      bars.scriptCall('setBars', [35, 35, 1.1, FlxEase.backOut, FlxEase.backOut]);
+    });
+    later(97 / 24, function()
+    {
+      monster.playAnimation('trans', true, true);
+      monster.animation.onFinish.addOnce(function(_)
+      {
+        monster.canPlayOtherAnims = true;
+        monster.playAnimation('singRIGHT-alt', true);
+        game.tweenCameraZoom(1.1, 0.35, false, FlxEase.backOut);
+        bars.scriptCall('setBars', [80, 80, 0.35, FlxEase.backOut, FlxEase.backOut]);
+      });
+    });
+    later(114 / 24, function()
+    {
+      setChroma(0.25, 0.15, FlxEase.sineOut);
+      game.camGame.shake(0.0025, 0.6);
+      dark.alpha = 0.5;
+      FlxTween.tween(dark, {alpha: 0.6}, 1, {ease: FlxEase.bounceIn});
+      FlxTween.tween(dark, {alpha: 0.9}, 25 / 24, {
+        startDelay: 1,
+        ease: FlxEase.quadOut,
+        onStart: function(_) { setChroma(0.05, 1, FlxEase.cubeOut); }
+      });
+    });
+    later(7.65, function()
+    {
+      actor.visible = false;
+      bf.visible = true;
+      game.startCountdown();
+    });
+  }
+
+  // ------------------------------------------------------ colours and snow
+
+  var chroma:FlxRuntimeShader = null;
+  var chromaNow:Float = 0;
+  var chromaTween:FlxTween = null;
+
+  function setChroma(strength:Float, seconds:Float, ease:Dynamic):Void
+  {
+    if (chromaTween != null) chromaTween.cancel();
+    chromaTween = null;
+    if (seconds <= 0)
+    {
+      chromaNow = strength;
+      chroma.setFloat('strength', strength);
+      return;
+    }
+    chromaTween = FlxTween.num(chromaNow, strength, seconds, {ease: ease}, function(value)
+    {
+      chromaNow = value;
+      chroma.setFloat('strength', value);
+    });
+  }
+
+  var snow:FunkinSprite;
+  var snowShader:FlxRuntimeShader = null;
+  var snowTime:Float = 0;
+  var snowSpeed:Float = 1.0;
+
+  function makeSnow():Void
+  {
+    snowShader = core().scriptCall('loadShader', ['redSnow']);
+    snowShader.setInt('iLayers', 30);
+    snowShader.setFloat('iDepth', 0.3);
+    snow = new FunkinSprite().makeSolidColor(FlxG.width * 4, FlxG.height * 4, 0xFFFFFFFF);
+    snow.scrollFactor.set(1.5, 1.5);
+    snow.screenCenter();
+    snow.x -= 1200;
+    snow.y -= 1100;
+    snow.zIndex = 395;
+    snow.shader = snowShader;
+    game.currentStage.add(snow);
+    game.currentStage.refresh();
+    core().scriptCall('keepZoom', [snow, 0.9, 1]);
+  }
+
+  function windTo(speed:Float, seconds:Float):Void
+  {
+    FlxTween.num(snowSpeed, speed, seconds, {ease: FlxEase.sineInOut}, function(value) { snowSpeed = value; });
+  }
+
+  // ----------------------------------------------------------------- beats
+
+  var laughs:Array<FunkinSprite> = [];
+
+  function laugh(x:Float, y:Float):Void
+  {
+    var ha = new FunkinSprite(x, y).loadTexture('stages/xMassCityMallNasty/ha');
+    ha.zIndex = 10000;
+    ha.angle = FlxG.random.float(-10, 10);
+    ha.scale.set(0.9, 0.9);
+    game.currentStage.add(ha);
+    game.currentStage.refresh();
+    laughs.push(ha);
+    FlxTween.tween(ha.scale, {x: 1.1, y: 1.1}, 0.15, {ease: FlxEase.cubeOut});
+    FlxTween.tween(ha, {angle: ha.angle + FlxG.random.float(-7, 7)}, 0.15, {ease: FlxEase.cubeOut});
+  }
+
+  function removeLaugh(ha:FunkinSprite):Void
+  {
+    game.currentStage.remove(ha, true);
+    ha.destroy();
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active() || snowShader == null) return;
+    fightBeat();
+    switch (event.beat)
+    {
+      case 8:
+        setChroma(0.35, 0, null);
+        setChroma(0.15, 41 / 24, FlxEase.cubeOut);
+        FlxTween.cancelTweensOf(dark);
+        dark.alpha = 0.4;
+        tint.alpha = 1;
+        FlxTween.tween(dark, {alpha: 0.7}, 41 / 24, {ease: FlxEase.cubeOut});
+        FlxTween.tween(tint, {alpha: 0.6}, 41 / 24, {ease: FlxEase.cubeOut});
+        snowman.x = snowmanX;
+        if (isHard()) FlxTween.tween(warning, {alpha: 1}, 1.25, {ease: FlxEase.cubeOut});
+      case 16:
+        FlxTween.tween(warning, {alpha: 0}, 2.25, {ease: FlxEase.sineIn});
+      case 22:
+        FlxTween.tween(dark, {alpha: 0.85}, 15 / 24);
+        FlxTween.tween(game.camHUD, {alpha: 1}, 1.25, {ease: FlxEase.backOut});
+        setChroma(0.075, 3, FlxEase.sineOut);
+      case 24:
+        core().scriptCall('setBars', [0, 0, 1.1, FlxEase.cubeOut, FlxEase.cubeOut]);
+      case 40:
+        FlxTween.tween(dark, {alpha: 1}, 25 / 24, {ease: FlxEase.quadInOut});
+      case 56:
+        FlxTween.tween(dark, {alpha: 0.6}, 30 / 24, {ease: FlxEase.quadInOut});
+      case 72:
+        FlxTween.tween(dark, {alpha: 1}, 56 / 24);
+      case 84:
+        FlxTween.cancelTweensOf(dark);
+        FlxTween.tween(dark, {alpha: 0}, 0.5, {ease: FlxEase.cubeOut});
+        laugh(-800, -800);
+      case 85:
+        laugh(-1150, -665);
+        snow.alpha = 0;
+        snow.color = 0xFFEB6083;
+      case 86:
+        laugh(-1350, -1115);
+        snowShader.setFloat('iSpeed', 0.9);
+      case 87:
+        laugh(-850, -1150);
+        FlxTween.tween(snow, {alpha: 1}, 1.6, {ease: FlxEase.sineInOut});
+        windTo(5, 1.6);
+        FlxTween.num(0.2, 0.9, 1.6, {ease: FlxEase.sineInOut}, function(value) { snowShader.setFloat('iWidth', value); });
+      case 88:
+        tint.alpha = 1;
+        FlxTween.tween(tint, {alpha: 0.7}, 0.75, {ease: FlxEase.cubeOut});
+        for (ha in laughs)
+        {
+          FlxTween.tween(ha.scale, {x: 0.5, y: 0.5}, 0.25, {ease: FlxEase.cubeOut});
+          FlxTween.tween(ha, {alpha: 0}, 0.25, {ease: FlxEase.cubeOut});
+        }
+      case 120:
+        windTo(4.3, 1);
+      case 152:
+        windTo(3.8, 1);
+      case 184:
+        windTo(5.7, 0.3);
+      case 216:
+        windTo(0.4, 0.3);
+        FlxTween.tween(snow, {alpha: 0.6}, 1, {ease: FlxEase.sineInOut});
+      case 240:
+        windTo(3.2, 3);
+        FlxTween.tween(snow, {alpha: 1}, 3, {ease: FlxEase.sineInOut});
+      case 264:
+        windTo(0.3, 3);
+      case 280:
+        windTo(5, 3);
+      case 312:
+        windTo(2.4, 3);
+      case 344:
+        windTo(7, 4);
+      case 386:
+        cover = core().scriptCall('makeSheet', [0xFF000000, 0, true]);
+        FlxTween.tween(cover, {alpha: 1}, 1.5, {ease: FlxEase.sineOut});
+      default:
+    }
+  }
+
+  override function onNoteHit(event):Void
+  {
+    super.onNoteHit(event);
+    if (!active() || event.note.noteData.getMustHitNote()) return;
+    if (game.health > 0.1) game.health -= 0.0075;
+  }
+
+  override function onSongEvent(event):Void
+  {
+    super.onSongEvent(event);
+    if (!active() || event.eventData.eventKind != 'AnimaniaBlank') return;
+    var value = event.eventData.value;
+    var beats:Float = Std.parseFloat('' + value.value2);
+    switch ('' + value.value1)
+    {
+      case 'chroma':
+        setChroma(beats, Std.parseFloat('' + value.value3), core().scriptCall('getEase', [value.value4]));
+      case 'dodge':
+        startFight(true, Std.int(beats) + 1, value.value3 == 'yah');
+      case 'attack':
+        startFight(false, Std.int(beats) + 1, false);
+      default:
+    }
+  }
+
+  override function onUpdate(event):Void
+  {
+    super.onUpdate(event);
+    if (!active() || snowShader == null || game.isGamePaused) return;
+    snowTime += event.elapsed * snowSpeed;
+    snowShader.setFloat('iTime', snowTime);
+    updateFight();
+  }
+
+  // ----------------------------------------------------------- boss battle
+  // Hard only: press space on the last beat to dodge a tentacle or to hit back.
+
+  var cross:FunkinSprite;
+  var splash:FunkinSprite;
+  var hint:FlxText;
+  var fighting:Bool = false;
+  var dodging:Bool = true;
+  var fightBeats:Int = 0;
+  var fightStart:Float = 0;
+  // The beat to press at, or -1.
+  var target:Float = -1;
+  var side:String = 'Left';
+  var icon:Dynamic = null;
+  var iconMoving:Bool = false;
+  var halfTicks:Int = 0;
+  var marks:Array<FunkinSprite> = [];
+  // For tests and botplay.
+  public var autoFight:Bool = false;
+
+  function makeFight():Void
+  {
+    splash = FunkinSprite.createSparrow(0, 0, 'mechanincs/fighting_splash');
+    splash.animation.addByPrefix('y', 'splash', 24, false);
+    splash.animation.play('y', true);
+    splash.screenCenter();
+    splash.x -= 5;
+    splash.y = Preferences.downscroll ? 0 : FlxG.height * 0.65;
+    splash.animation.onFinish.add(function(_) { splash.visible = false; });
+    hudItem(splash, 1700);
+    cross = new FunkinSprite(splash.x + 35, splash.y + 35).loadTexture('mechanincs/FIGHTING_UI');
+    hudItem(cross, 2000);
+    hint = new FlxText(game.playerStrumline.x, Preferences.downscroll ? 550 : 150, 450, '3');
+    hint.setFormat(Paths.font('vcr.ttf'), 48, 0xFFFFFFFF, 'center');
+    hudItem(hint, 9999);
+    game.refresh();
+  }
+
+  function hudItem(sprite:Dynamic, z:Int):Void
+  {
+    sprite.scrollFactor.set(0, 0);
+    sprite.cameras = [game.camHUD];
+    sprite.zIndex = z;
+    game.add(sprite);
+  }
+
+  function stopFight():Void
+  {
+    fighting = false;
+    target = -1;
+    icon = null;
+    iconMoving = false;
+    core().scriptSet('busyIcon', null);
+    splash.visible = false;
+    cross.alpha = 0;
+    hint.alpha = 0;
+    clearMarks();
+  }
+
+  function clearMarks():Void
+  {
+    for (mark in marks)
+    {
+      FlxTween.cancelTweensOf(mark);
+      game.remove(mark, true);
+      mark.destroy();
+    }
+    marks = [];
+  }
+
+  function startFight(dodge:Bool, beats:Int, keepCamera:Bool):Void
+  {
+    if (fighting || !isHard()) return;
+    fighting = true;
+    dodging = dodge;
+    fightBeats = beats;
+    fightStart = Conductor.instance.currentBeat;
+    halfTicks = beats == 2 ? 1 : 0;
+    target = -1;
+    side = FlxG.random.bool(50) ? 'Left' : 'Right';
+    tick('' + (beats - 1), 0xFFFFFFFF);
+    FlxTween.cancelTweensOf(hint);
+    FlxTween.tween(hint, {alpha: 0.9}, 0.5, {ease: FlxEase.cubeOut});
+
+    if (dodge)
+    {
+      if (!keepCamera)
+      {
+        var spot = game.currentStage.getBoyfriend().cameraFocusPoint;
+        game.cancelCameraFollowTween();
+        game.resetCamera(false, false, false);
+        game.cameraFollowPoint.setPosition(spot.x + 200, spot.y + 200);
+        game.cancelCameraZoomTween();
+        game.currentCameraZoom = 1.4 * game.stageZoom;
+        core().scriptCall('setAngle', [0, 0.35, 0, FlxEase.backOut]);
+      }
+      FlxTween.cancelTweensOf(snowman);
+      FlxTween.tween(snowman, {alpha: 0.4}, 0.25, {ease: FlxEase.backOut});
+    }
+
+    FlxTween.cancelTweensOf(cross);
+    FlxTween.cancelTweensOf(cross.scale);
+    cross.angle = -55;
+    cross.alpha = 0;
+    cross.scale.set(1.5, 1.5);
+    FlxTween.tween(cross, {angle: 0, alpha: 0.6}, 0.75, {ease: FlxEase.cubeOut});
+    FlxTween.tween(cross.scale, {x: 1, y: 1}, 0.75, {ease: FlxEase.cubeOut});
+
+    // Whoever is in danger moves into the target.
+    icon = dodge ? game.iconP1 : game.iconP2;
+    core().scriptSet('busyIcon', icon);
+    icon.zIndex = 1800;
+    game.refresh();
+    iconMoving = true;
+    FlxTween.cancelTweensOf(icon);
+    FlxTween.tween(icon, {
+      x: cross.x + cross.frameWidth / 2 - icon.width / 2,
+      y: cross.y + cross.frameHeight / 2 - icon.height / 2,
+      angle: 0
+    }, 9 / 24, {ease: FlxEase.quartIn, onComplete: function(_) { iconMoving = false; }});
+  }
+
+  function tick(text:String, color:Int):Void
+  {
+    hint.text = text;
+    hint.color = color;
+    FlxTween.cancelTweensOf(hint.scale);
+    hint.scale.set(1.2, 1.2);
+    FlxTween.tween(hint.scale, {x: 1, y: 1}, 0.25, {ease: FlxEase.cubeOut});
+  }
+
+  function bell(pitch:Float):Void
+  {
+    var sound = FunkinSound.playOnce(Paths.sound('animania/mechanics/cowbell'));
+    if (sound != null) sound.pitch = pitch;
+  }
+
+  function fightBeat():Void
+  {
+    if (!fighting) return;
+    var passed:Int = Math.floor(Conductor.instance.currentBeat - fightStart);
+    if (passed < 0 || passed >= fightBeats) return;
+    bell(halfTicks > 0 ? 1.25 : (dodging ? 1 : 1.1));
+    if (dodging) game.currentStage.scriptCall('tentacle', [side, 'tick']);
+    if (passed < fightBeats - 1)
+    {
+      tick('' + (fightBeats - passed - 1), 0xFFFFFFFF);
+      sendMarks('beat-dot', 0.5, 2.0, 1.8, 1);
+      return;
+    }
+    // Now!
+    if (!dodging) game.currentStage.getBoyfriend().playAnimation('pre attack', true, true);
+    tick('SPACE', 0xFFFF6D96);
+    sendMarks('beat-stripe', 1, 2.3, 2.1, 0.9);
+    target = Conductor.instance.currentBeatTime + 1;
+  }
+
+  override function onStepHit(event):Void
+  {
+    super.onStepHit(event);
+    if (!active() || !fighting || halfTicks <= 0 || event.step % 4 != 2) return;
+    halfTicks--;
+    bell(1.25);
+    if (dodging) game.currentStage.scriptCall('tentacle', [side, 'tick']);
+  }
+
+  // Two marks fly to the middle of the target.
+  function sendMarks(name:String, alpha:Float, left:Float, right:Float, speed:Float):Void
+  {
+    var x:Float = cross.x + cross.width / 2;
+    var y:Float = cross.y + cross.height / 2;
+    for (i in 0...2)
+    {
+      var mark = new FunkinSprite(i == 0 ? x - 180 * left : x + 180 * right, y).loadTexture('mechanincs/' + name);
+      mark.y -= mark.height / 2;
+      mark.alpha = 0;
+      mark.flipX = i == 1;
+      hudItem(mark, 1650);
+      marks.push(mark);
+      FlxTween.tween(mark, {alpha: alpha}, 0.12, {ease: FlxEase.quadOut});
+      FlxTween.tween(mark, {x: x - mark.width / 2}, beatTime() * speed, {onComplete: function(_) { mark.visible = false; }});
+    }
+    game.refresh();
+  }
+
+  function updateFight():Void
+  {
+    if (!fighting) return;
+    var beat:Float = Conductor.instance.currentBeatTime;
+    if (icon != null && !iconMoving)
+    {
+      // It bops in there.
+      var bounce:Float = 1 - (beat - Math.floor(beat));
+      icon.scale.set(0.83 + bounce * bounce * 0.12, 0.83 + bounce * bounce * 0.12);
+    }
+    if (target < 0) return;
+    var late:Float = beat - target;
+    var auto:Bool = (autoFight || game.isBotPlayMode) && late >= 0;
+    if ((FlxG.keys.justPressed.SPACE || auto) && late >= -0.65 && late <= 0.5)
+    {
+      splash.angle = FlxG.random.float(-50, 50);
+      splash.visible = true;
+      splash.animation.play('y', true);
+      endFight(auto ? 'sick' : Scoring.judgeNote(Std.int(late * Conductor.instance.beatLengthMs)));
+    }
+    else if (late > 0.5) endFight('miss');
+  }
+
+  function endFight(rating:String):Void
+  {
+    var success:Bool = rating != 'miss' && rating != null;
+    fighting = false;
+    target = -1;
+    clearMarks();
+    showRating(success ? rating : 'missed');
+    FlxTween.cancelTweensOf(hint);
+    FlxTween.tween(hint, {alpha: 0}, 0.5, {ease: FlxEase.cubeOut});
+    FlxTween.cancelTweensOf(snowman);
+    FlxTween.tween(snowman, {alpha: 1}, 0.25, {ease: FlxEase.backOut, startDelay: 0.8});
+    FlxTween.cancelTweensOf(cross);
+    FlxTween.cancelTweensOf(cross.scale);
+    cross.scale.set(0.9, 0.9);
+    FlxTween.tween(cross, {alpha: 0}, 7 / 24, {ease: FlxEase.quartOut});
+    FlxTween.tween(cross.scale, {x: 1.4, y: 1.4}, 7 / 24, {ease: FlxEase.quartOut});
+    core().scriptSet('busyIcon', null);
+    icon.zIndex = 850;
+    var hurt = icon;
+    icon = null;
+    game.refresh();
+
+    var bf = game.currentStage.getBoyfriend();
+    var monster = game.currentStage.getDad();
+    bf.canPlayOtherAnims = true;
+    if (dodging)
+    {
+      game.currentStage.scriptCall('tentacle', [side, 'attack']);
+      sound('tentacle' + FlxG.random.int(1, 2), 1);
+      if (!success)
+      {
+        sound('bfhit', 1);
+        bf.playAnimation(side == 'Left' ? 'left hit' : 'right hit', true, true);
+        wait(0.1, function() { game.camGame.shake(0.005, 0.15); });
+        wait(0.15, function()
+        {
+          FlxFlicker.flicker(bf, 1.5, 1 / 30, true);
+          FlxFlicker.flicker(hurt, 1.5, 1 / 30, true);
+        });
+        game.health -= 0.4;
+      }
+      else if (game.health > 0.5)
+      {
+        sound('dodge', 1);
+        ghost(bf);
+        bf.playAnimation('dodge' + (FlxG.random.bool(50) ? 1 : (side == 'Left' ? 2 : 3)), true, true);
+      }
+      else
+      {
+        // With little health left he strikes it away and recovers.
+        sound('parry', 1);
+        bf.playAnimation('parry', true, true);
+        wait(0.5, function() { game.health += 0.45; });
+      }
+      return;
+    }
+    if (!success)
+    {
+      sound('failed', 1);
+      bf.playAnimation('singLEFTmiss', true, true);
+      return;
+    }
+    sound('attack', FlxG.random.float(0.9, 1.1));
+    sound('success', 1);
+    bf.playAnimation('attack', true, true);
+    var power:Float = rating == 'sick' ? 0.5 : (rating == 'good' ? 0.335 : (rating == 'shit' ? 0.15 : 0.05));
+    wait(0.15, function()
+    {
+      monster.canPlayOtherAnims = true;
+      monster.playAnimation('hit', true, true);
+      game.camGame.shake(0.005, 0.15);
+      FlxFlicker.flicker(hurt, 1.5, 1 / 30, true);
+      var before:Float = core().scriptGet('stolen');
+      FlxTween.num(before, Math.max(0, before - power), 0.25, {ease: FlxEase.sineInOut}, function(value) { core().scriptSet('stolen', value); });
+    });
+    wait(0.45, function() { monster.canPlayOtherAnims = true; });
+    game.health += 0.35;
+  }
+
+  function wait(seconds:Float, what:Dynamic):Void
+  {
+    var state = game;
+    new FlxTimer().start(seconds, function(_) { if (PlayState.instance == state && active()) what(); });
+  }
+
+  function sound(name:String, pitch:Float):Void
+  {
+    var played = FunkinSound.playOnce(Paths.sound('animania/mechanics/' + name));
+    if (played != null) played.pitch = pitch;
+  }
+
+  function showRating(name:String):Void
+  {
+    var sprite = FunkinSprite.createSparrow(0, 0, 'mechanincs/ratings');
+    sprite.animation.addByPrefix('y', name, 24, false);
+    sprite.animation.play('y', true);
+    sprite.screenCenter();
+    sprite.y = Preferences.downscroll ? cross.y + cross.height + 10 : cross.y - sprite.height - 10;
+    sprite.acceleration.y = 550;
+    sprite.velocity.y = -FlxG.random.int(140, 175);
+    sprite.velocity.x = -FlxG.random.int(0, 10);
+    sprite.angle = FlxG.random.int(-5, 5);
+    hudItem(sprite, 2100);
+    game.refresh();
+    var state = game;
+    FlxTween.tween(sprite, {alpha: 0}, 0.1, {
+      startDelay: beatTime(),
+      onComplete: function(_)
+      {
+        state.remove(sprite, true);
+        sprite.destroy();
+      }
+    });
+  }
+
+  // A glowing copy stays behind where he stood.
+  function ghost(bf:Dynamic):Void
+  {
+    var copy = CharacterDataParser.fetchCharacter(bf.characterId);
+    if (copy == null) return;
+    copy.characterType = CharacterType.OTHER;
+    copy.setPosition(bf.x, bf.y);
+    copy.scrollFactor.set(bf.scrollFactor.x, bf.scrollFactor.y);
+    copy.scale.set(bf.scale.x, bf.scale.y);
+    copy.flipX = bf.flipX;
+    copy.color = 0xFF66FFFF;
+    copy.blend = 0;
+    copy.alpha = 0.6;
+    copy.zIndex = bf.zIndex + 3;
+    copy.playAnimation(side == 'Left' ? 'dodge2' : 'dodge3', true, true);
+    var stage = game.currentStage;
+    stage.add(copy);
+    stage.refresh();
+    FlxTween.tween(copy, {x: copy.x + (side == 'Left' ? 230 : -230), alpha: 0}, 1, {
+      ease: FlxEase.cubeOut,
+      onComplete: function(_)
+      {
+        stage.remove(copy, true);
+        copy.destroy();
+      }
+    });
+  }
+}

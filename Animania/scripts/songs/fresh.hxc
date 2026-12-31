@@ -1,0 +1,251 @@
+import flixel.addons.display.FlxRuntimeShader;
+import flixel.effects.FlxFlicker;
+import flixel.math.FlxMath;
+import flixel.text.FlxText;
+import flixel.tweens.FlxEase;
+import flixel.tweens.FlxTween;
+import flixel.util.FlxColor;
+import flixel.util.FlxTimer;
+import funkin.Conductor;
+import funkin.audio.FunkinSound;
+import funkin.play.character.CharacterDataParser;
+import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.FunkinVideoSprite;
+import funkin.modding.module.ModuleHandler;
+import funkin.play.PlayState;
+import funkin.play.PlayStatePlaylist;
+import funkin.play.character.CharacterType;
+import funkin.play.cutscene.CutsceneType;
+import funkin.play.cutscene.VideoCutscene;
+import funkin.play.scoring.Scoring;
+import funkin.play.song.Song;
+
+class AnimaniaFreshSong extends Song
+{
+  public function new()
+  {
+    super('animania-fresh');
+  }
+
+  // The state this was set up for.
+  var game:Dynamic = null;
+
+  function core():Dynamic
+  {
+    return ModuleHandler.getModule('AnimaniaCore');
+  }
+
+  function beatTime():Float
+  {
+    return Conductor.instance.beatLengthMs / 1000;
+  }
+
+  override function onCountdownStart(event):Void
+  {
+    super.onCountdownStart(event);
+    if (PlayState.instance.isMinimalMode) return;
+    var first:Bool = game != PlayState.instance;
+    game = PlayState.instance;
+    if (first) begin();
+    countdown(event, first);
+  }
+
+  override function onDestroy(event):Void
+  {
+    super.onDestroy(event);
+    game = null;
+  }
+
+  override function onSongStart(event):Void
+  {
+    super.onSongStart(event);
+    if (active() && Conductor.instance.currentBeat > 34 && game.camHUD.alpha < 1)
+    {
+      // Started in the middle, by the chart editor.
+      game.camHUD.alpha = 1;
+      game.playerStrumline.alpha = 1;
+      game.disableKeys = false;
+      startedLate();
+    }
+  }
+
+  function active():Bool
+  {
+    return game != null && PlayState.instance == game && !game.isPlayerDying;
+  }
+
+  function startedLate():Void {}
+
+  // The ones who hold up the sign for Girlfriend's solo.
+  var sign:FunkinSprite;
+  var rope:FunkinSprite;
+  var sheet:FunkinSprite;
+  var cutsceneDone:Bool = false;
+
+  function begin():Void
+  {
+    cutsceneDone = false;
+    var stage = game.currentStage;
+    sheet = core().scriptCall('makeSheet', [0xFFFFFFFF, 0, false]);
+    // This one belongs to the stage: Dad stands in front of it.
+    game.remove(sheet, true);
+    sheet.cameras = [game.camGame];
+    sheet.setGraphicSize(6000, 4000);
+    sheet.updateHitbox();
+    sheet.setPosition(-2400, -1700);
+    sheet.color = 0xFF000000;
+    sheet.zIndex = 9000;
+    stage.add(sheet);
+
+    rope = new FunkinSprite(520, -1380).loadTexture('stages/mainStageAmTake/gf_event');
+    stage.add(rope);
+
+    sign = FunkinSprite.createTextureAtlas(325, -1150, 'stages/mainStageAmTake/solotime_cardboard', 'shared', {applyStageMatrix: true});
+    sign.anim.addByFrameLabel('off', 'off loop', 24, false);
+    sign.anim.addByFrameLabel('turn', 'turned on', 24, false);
+    sign.anim.addByFrameLabel('on', 'on loop', 24, false);
+    sign.anim.onFinish.add(function(name) { if (name == 'turn') sign.anim.play('on', true); });
+    stage.add(sign);
+
+    stage.getGirlfriend().animation.onFrameChange.add(function(name, number, index) { if (name == 'fresh solo') soloFrame(number); });
+    startOver();
+  }
+
+  function countdown(event, first:Bool):Void {}
+
+  function startOver():Void
+  {
+    for (sprite in [sheet, rope, sign]) FlxTween.cancelTweensOf(sprite);
+    sheet.alpha = 0;
+    sheet.blend = null;
+    sheet.color = 0xFF000000;
+    rope.setPosition(520, -1380);
+    rope.visible = false;
+    rope.zIndex = game.currentStage.getGirlfriend().zIndex - 1;
+    sign.setPosition(325, -1150);
+    sign.zIndex = 8;
+    sign.anim.play('off', true);
+    game.currentStage.getDad().zIndex = 20;
+    game.currentStage.getDad().alpha = 1;
+    game.currentStage.refresh();
+  }
+
+  override function onSongRetry(event):Void
+  {
+    super.onSongRetry(event);
+    startOver();
+    game.playerStrumline.alpha = 1;
+    game.opponentStrumline.alpha = 1;
+    FlxTween.cancelTweensOf(game.playerStrumline);
+    FlxTween.cancelTweensOf(game.opponentStrumline);
+    core().scriptCall('resetLines');
+  }
+
+  // Girlfriend climbs the rope, so it has to move along with her.
+  function soloFrame(frame:Int):Void
+  {
+    if (!active()) return;
+    var z:Int = game.currentStage.getGirlfriend().zIndex;
+    switch (frame)
+    {
+      case 1:
+        rope.visible = true;
+        FlxTween.tween(rope, {y: rope.y + 800}, 6, {startDelay: 6, ease: FlxEase.cubeOut});
+      case 333:
+        layerRope(z + 1);
+      case 369:
+        layerRope(z - 1);
+      case 371, 377:
+        rope.y += 2;
+      case 379:
+        rope.y += 5;
+      case 381:
+        rope.y -= 5;
+      case 383:
+        rope.y -= 4;
+      case 387:
+        layerRope(12);
+      case 389:
+        FlxTween.tween(rope, {y: rope.y - 800}, 4, {ease: FlxEase.cubeIn});
+      default:
+    }
+  }
+
+  function layerRope(z:Int):Void
+  {
+    rope.zIndex = z;
+    game.currentStage.refresh();
+  }
+
+  override function onBeatHit(event):Void
+  {
+    super.onBeatHit(event);
+    if (!active() || sheet == null) return;
+    var stage = game.currentStage;
+    var dad = stage.getDad();
+    var dark = stage.getNamedProp('vin2');
+    var down:Float = Preferences.downscroll ? -1 : 1;
+    switch (event.beat)
+    {
+      case 110:
+        core().scriptSet('showsRatings', false);
+      case 108:
+        dad.zIndex = 9999;
+        stage.refresh();
+        sheet.alpha = 1;
+        FlxTween.tween(dad, {alpha: 0}, 0.8, {startDelay: 1.2, ease: FlxEase.cubeOut});
+      case 112:
+        FlxTween.cancelTweensOf(dad);
+        dad.alpha = 1;
+        dad.zIndex = 20;
+        stage.refresh();
+        dark.alpha = 1;
+        sheet.alpha = 1;
+        FlxTween.tween(sheet, {alpha: 0}, 7, {ease: FlxEase.smootherStepInOut});
+        FlxTween.tween(dark, {alpha: 0.8}, 12, {ease: FlxEase.smootherStepInOut});
+      case 116:
+        core().scriptCall('tweenHud', [1, 200 * down, 10, FlxEase.sineInOut]);
+        core().scriptCall('tweenLine', [1, -55, 0, 0.75, 0.65, 12.25, FlxEase.sineOut]);
+        core().scriptCall('tweenLine', [0, 2 - FlxG.width / 4, 0, 1, 1.1, 14.55, FlxEase.sineInOut]);
+      case 128:
+        FlxTween.tween(sign, {y: sign.y + 800}, 4, {ease: FlxEase.sineOut});
+      case 143:
+        sign.anim.play('turn', true);
+        FlxTween.tween(sign, {y: -1150}, 7, {startDelay: 12, ease: FlxEase.sineIn});
+      case 144:
+        core().scriptSet('showsRatings', true);
+        FlxTween.cancelTweensOf(dark);
+        dark.alpha = 0;
+        FlxTween.cancelTweensOf(sheet);
+        sheet.color = 0xFFFFFFFF;
+        sheet.blend = 0;
+        sheet.alpha = 1;
+        FlxTween.tween(sheet, {alpha: 0}, 1.2, {ease: FlxEase.sineOut});
+      case 174:
+        core().scriptCall('tweenHud', [1, 0, 1.5, FlxEase.sineOut]);
+        core().scriptCall('tweenLine', [1, 55, 0, 1, 1, 2.65, FlxEase.backOut]);
+        core().scriptCall('tweenLine', [0, FlxG.width / 4 - 2, 0, 1, 1, 2.45, FlxEase.cubeOut]);
+      default:
+    }
+  }
+
+  override function onSongEnd(event):Void
+  {
+    super.onSongEnd(event);
+    if (!PlayStatePlaylist.isStoryMode || cutsceneDone || game == null) return;
+    cutsceneDone = true;
+    event.cancel();
+    game.isInCutscene = true;
+    game.mayPauseGame = false;
+    FlxTween.tween(game.camHUD, {alpha: 0}, 1, {ease: FlxEase.quadOut});
+    game.tweenCameraZoom(0.9, 1.9, true, FlxEase.quadInOut);
+    game.tweenCameraToPosition(game.cameraFollowPoint.x + 100, game.cameraFollowPoint.y + 50, 1.9, FlxEase.quadInOut);
+    var black = core().scriptCall('makeSheet', [0xFF000000, 0, false]);
+    FlxTween.tween(black, {alpha: 1}, 1.75, {ease: FlxEase.quadInOut});
+    new FlxTimer().start(2, function(_)
+    {
+      game.isInCutscene = false;
+      VideoCutscene.play(Paths.videos('ANIMANIA_FRESH_CUTSCENE'), CutsceneType.ENDING);
+    });
+  }
+}
