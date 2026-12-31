@@ -52,6 +52,29 @@ class AnimaniaCore extends Module
     return play != null && PlayState.instance == play;
   }
 
+  // -------------------------------------------------------------- phones
+
+  var phone:Dynamic = null;
+
+  /** Phones and tablets, where V-Slice has a place of its own for the arrows. */
+  public function isPhone():Bool
+  {
+    if (phone == null)
+    {
+      phone = false;
+      try { phone = FlxG.onMobile == true; } catch (e:Dynamic) {}
+    }
+    return phone;
+  }
+
+  /** The arrows that are tapped are at the bottom, whatever the setting says. */
+  function isDown():Bool
+  {
+    if (Preferences.downscroll) return true;
+    if (!isPhone() || PlayState.instance == null || PlayState.instance.playerStrumline == null) return false;
+    return PlayState.instance.playerStrumline.isDownscroll == true;
+  }
+
   // ----------------------------------------------------- behind other windows
 
   // The volume before the window was left, or below zero.
@@ -66,6 +89,8 @@ class AnimaniaCore extends Module
   /** Leaving the game's window doesn't stop Animania's songs and the menus. */
   function keepPlaying(on:Bool):Void
   {
+    // A phone stops the whole app, so the song has to pause there.
+    if (isPhone()) on = false;
     if (on == (pausedBefore != null))
     {
       // It was switched on in the options meanwhile.
@@ -232,10 +257,10 @@ class AnimaniaCore extends Module
     FlxG.cameras.insert(camUnder, FlxG.cameras.list.indexOf(play.camHUD), false);
 
     // The arrows are a little further in than usual.
-    for (line in [play.playerStrumline, play.opponentStrumline])
+    if (!isPhone()) for (line in [play.playerStrumline, play.opponentStrumline])
     {
       line.x += 46;
-      line.y += Preferences.downscroll ? -25 : 25;
+      line.y += isDown() ? -25 : 25;
     }
     linePlaces = [[play.playerStrumline.x, play.playerStrumline.y], [play.opponentStrumline.x, play.opponentStrumline.y]];
     arrowX = [];
@@ -292,8 +317,9 @@ class AnimaniaCore extends Module
     play.opponentStrumline.visible = false;
     for (sprite in [play.playerStrumline.noteSplashes, play.playerStrumline.noteHoldCovers]) sprite.visible = false;
     // Where the original has them: 113 pixels apart, on the page.
+    if (isPhone()) return;
     play.playerStrumline.x = 279;
-    if (!Preferences.downscroll) play.playerStrumline.y = 109;
+    if (!isDown()) play.playerStrumline.y = 109;
     linePlaces[0] = [play.playerStrumline.x, play.playerStrumline.y];
   }
 
@@ -419,7 +445,7 @@ class AnimaniaCore extends Module
 
   function buildHud():Void
   {
-    var down:Bool = Preferences.downscroll;
+    var down:Bool = isDown();
     play.scoreText.visible = false;
     play.healthBar.visible = false;
     play.healthBarBG.visible = false;
@@ -541,7 +567,7 @@ class AnimaniaCore extends Module
       play.health = 1;
       return;
     }
-    var down:Bool = Preferences.downscroll;
+    var down:Bool = isDown();
     for (entry in hud)
     {
       entry[0].alpha = hudAlpha;
@@ -714,7 +740,7 @@ class AnimaniaCore extends Module
     // The usual icons move against their offset, these along with it.
     icon.x = (isRight ? middle - 20 : middle - (icon.width - 40)) + icon.iconOffset.x * 2;
     var wave:Float = Math.cos((play.health - 1) * 2) * 15;
-    icon.y = y - icon.height / 2 + (Preferences.downscroll ? 20 - wave : wave - (flipped ? 30 : 10)) + icon.iconOffset.y * 2;
+    icon.y = y - icon.height / 2 + (isDown() ? 20 - wave : wave - (flipped ? 30 : 10)) + icon.iconOffset.y * 2;
     if (health < 0.25) icon.angle = (isRight ? 50 : -30) * (0.25 - health);
   }
 

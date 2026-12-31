@@ -127,12 +127,18 @@ class AnimaniaMenus extends Module
     mine = true;
     glasses = [];
     topCam = null;
-    hudCam = new FlxCamera();
-    hudCam.bgColor = 0x00000000;
-    FlxG.cameras.add(hudCam, false);
     FlxG.camera.bgColor = 0xFF000000;
-    FlxG.mouse.visible = true;
+    FlxG.camera.setSize(1280, 720);
+    placed = [[FlxG.camera, sideRoom(), topRoom()]];
+    hudCam = newCamera(0, 0, 1280, 720);
+    finger = null;
+    taps = [];
+    swipes = [];
+    backButton = null;
+    listen();
+    if (!isPhone()) FlxG.mouse.visible = true;
     open(name);
+    if (isPhone()) addBack();
   }
 
   function leave():Void
@@ -146,8 +152,168 @@ class AnimaniaMenus extends Module
     things = [];
     timers = [];
     hudCam = null;
+    placed = [];
+    backButton = null;
+    if (isPhone()) return;
     FlxG.mouse.visible = false;
     FlxG.mouse.unload();
+  }
+
+  // ------------------------------------------------------------ phones
+
+  // Fingers instead of a mouse: nothing follows them, and only a tap clicks.
+  var phone:Dynamic = null;
+  var listening:Bool = false;
+  // The finger that counts: its number, where it is, where it began and since when.
+  var finger:Dynamic = null;
+  // What it did, for the next picture.
+  var taps:Array<Dynamic> = [];
+  var swipes:Array<String> = [];
+  var tapped:Dynamic = null;
+  var swiped:String = '';
+  var wentBack:Bool = false;
+  var aboveAt:Int = -1000;
+  var backButton:Dynamic = null;
+  static final BACK_SCALE:Float = 0.4;
+
+  function isPhone():Bool
+  {
+    if (phone == null)
+    {
+      phone = false;
+      try { phone = FlxG.onMobile == true; } catch (e:Dynamic) {}
+    }
+    return phone;
+  }
+
+  function listen():Void
+  {
+    if (listening) return;
+    listening = true;
+    // After the cameras moved, right before they are drawn.
+    FlxG.signals.preDraw.add(function() { placeFrames(); });
+    FlxG.stage.addEventListener('touchBegin', function(e) { fingerDown(e.touchPointID, e.stageX, e.stageY); });
+    FlxG.stage.addEventListener('touchMove', function(e) { fingerMoved(e.touchPointID, e.stageX, e.stageY); });
+    FlxG.stage.addEventListener('touchEnd', function(e) { fingerUp(e.touchPointID, e.stageX, e.stageY); });
+  }
+
+  // The menus are 1280x720 in the middle of what the screen shows.
+  function sideRoom():Float { return Math.round((FlxG.width - 1280) / 2); }
+  function topRoom():Float { return Math.round((FlxG.height - 720) / 2); }
+
+  function placeX(x:Float):Float { return (x - FlxG.game.x) / FlxG.scaleMode.scale.x - sideRoom(); }
+  function placeY(y:Float):Float { return (y - FlxG.game.y) / FlxG.scaleMode.scale.y - topRoom(); }
+
+  function fingerDown(id:Int, x:Float, y:Float):Void
+  {
+    if (placeY(y) + topRoom() < FlxG.height * 0.6) aboveAt = FlxG.game.ticks;
+    if (!mine) return;
+    if (!isPhone())
+    {
+      // A screen that can be touched after all.
+      phone = true;
+      FlxG.mouse.visible = false;
+      addBack();
+    }
+    if (finger != null && FlxG.game.ticks - finger.last < 3000) return;
+    x = placeX(x);
+    y = placeY(y);
+    finger = {id: id, x: x, y: y, fromX: x, fromY: y, stepX: x, stepY: y, since: FlxG.game.ticks, last: FlxG.game.ticks, far: 0.0};
+  }
+
+  function fingerMoved(id:Int, x:Float, y:Float):Void
+  {
+    if (!mine || finger == null || finger.id != id) return;
+    finger.x = placeX(x);
+    finger.y = placeY(y);
+    finger.last = FlxG.game.ticks;
+    var farX:Float = Math.abs(finger.x - finger.fromX);
+    var farY:Float = Math.abs(finger.y - finger.fromY);
+    finger.far = Math.max(finger.far, Math.max(farX, farY));
+    // What is swiped follows the finger.
+    var goneX:Float = finger.x - finger.stepX;
+    var goneY:Float = finger.y - finger.stepY;
+    if (Math.max(Math.abs(goneX), Math.abs(goneY)) < 65) return;
+    if (Math.abs(goneX) > Math.abs(goneY)) swipes.push(goneX > 0 ? 'left' : 'right');
+    else
+      swipes.push(goneY > 0 ? 'up' : 'down');
+    finger.stepX = finger.x;
+    finger.stepY = finger.y;
+  }
+
+  function fingerUp(id:Int, x:Float, y:Float):Void
+  {
+    if (!mine || finger == null || finger.id != id) return;
+    fingerMoved(id, x, y);
+    if (finger.far < 32 && FlxG.game.ticks - finger.since < 1000) taps.push([finger.x, finger.y]);
+    finger = null;
+  }
+
+  /** What the fingers did since the last picture. */
+  function readFingers():Void
+  {
+    tapped = taps.shift();
+    swiped = swipes.length > 0 ? swipes.shift() : '';
+    wentBack = false;
+    if (backButton == null) return;
+    // Going back from the title would lead out of the game.
+    backButton.visible = screen != 'title';
+    if (tapped == null || !backButton.visible) return;
+    if (tapped[0] + sideRoom() > 175 || tapped[1] + topRoom() > 125) return;
+    wentBack = true;
+    tapped = null;
+  }
+
+  function addBack():Void
+  {
+    var picture:String = find('images/backButton.png');
+    if (backButton != null || !Assets.exists(picture)) return;
+    var cam = new FlxCamera();
+    cam.bgColor = 0x00000000;
+    FlxG.cameras.add(cam, false);
+    backButton = sparrow(24, 6, 'backButton');
+    backButton.animation.addByIndices('idle', 'back', [0], '', 24, false);
+    backButton.animation.play('idle', true);
+    backButton.scale.set(BACK_SCALE, BACK_SCALE);
+    backButton.updateHitbox();
+    backButton.cameras = [cam];
+    backButton.scrollFactor.set(0, 0);
+    backButton.zIndex = 100000; unsorted = true;
+    backButton.visible = screen != 'title';
+    FlxG.state.add(backButton);
+  }
+
+  /** A finger just came down above the arrows of a song. */
+  public function tappedAbove():Bool
+  {
+    var now:Bool = FlxG.game.ticks - aboveAt < 60;
+    if (now) aboveAt = -1000;
+    return now;
+  }
+
+  // The game would count a camera's own place twice, once more for what it shows.
+  // So they all stay at 0, and only their frames move: [camera, x, y]
+  var placed:Array<Dynamic> = [];
+
+  function placeFrames():Void
+  {
+    if (!mine) return;
+    for (one in placed)
+    {
+      var cam = one[0];
+      if (cam.flashSprite == null) continue;
+      cam.flashSprite.x = (one[1] + cam.width / 2) * FlxG.scaleMode.scale.x;
+      cam.flashSprite.y = (one[2] + cam.height / 2) * FlxG.scaleMode.scale.y;
+    }
+  }
+
+  function newCamera(x:Float, y:Float, w:Int, h:Int):FlxCamera
+  {
+    var cam = new FlxCamera(0, 0, w, h);
+    cam.bgColor = 0x00000000;
+    FlxG.cameras.add(cam, false);
+    placed.push([cam, x + sideRoom(), y + topRoom()]);
+    return cam;
   }
 
   /** The switch, in the list of the options. */
@@ -235,11 +401,9 @@ class AnimaniaMenus extends Module
       sprite.cameras = [glass[4]];
       return;
     }
-    var cam = new FlxCamera(Math.round(part.x), Math.round(part.y), Math.round(part.width), Math.round(part.height));
-    cam.bgColor = 0x00000000;
+    var cam = newCamera(Math.round(part.x), Math.round(part.y), Math.round(part.width), Math.round(part.height));
     cam.scroll.set(Math.round(part.x), Math.round(part.y));
     glasses.push([part.x, part.y, part.width, part.height, cam]);
-    FlxG.cameras.add(cam, false);
     // What lies on the glass goes on top again.
     if (topCam != null)
     {
@@ -252,9 +416,7 @@ class AnimaniaMenus extends Module
   function topCamera():FlxCamera
   {
     if (topCam != null) return topCam;
-    topCam = new FlxCamera();
-    topCam.bgColor = 0x00000000;
-    FlxG.cameras.add(topCam, false);
+    topCam = newCamera(0, 0, 1280, 720);
     return topCam;
   }
 
@@ -274,8 +436,24 @@ class AnimaniaMenus extends Module
   // Keys and mouse
   function menuPressed(name:String):Bool
   {
-    var keys = FlxG.keys.justPressed;
     var controls = FlxG.state.controls;
+    if (isPhone())
+    {
+      return switch (name)
+      {
+        case 'up': swiped == 'up' || controls.UI_UP_P;
+        case 'down': swiped == 'down' || controls.UI_DOWN_P;
+        case 'left': swiped == 'left' || controls.UI_LEFT_P;
+        case 'right': swiped == 'right' || controls.UI_RIGHT_P;
+        case 'accept': controls.ACCEPT;
+        case 'back': wentBack || controls.BACK;
+        case 'click': tapped != null;
+        case 'mouse': tapped != null;
+        case 'hold': finger != null;
+        default: false;
+      }
+    }
+    var keys = FlxG.keys.justPressed;
     return switch (name)
     {
       case 'up': controls.UI_UP_P;
@@ -295,11 +473,22 @@ class AnimaniaMenus extends Module
     }
   }
 
-  function menuMouseX():Float { return FlxG.mouse.getViewPosition(hudCam).x; }
-  function menuMouseY():Float { return FlxG.mouse.getViewPosition(hudCam).y; }
+  // Without a finger it is in the middle, so that nothing leans or lights up.
+  function menuMouseX():Float
+  {
+    if (!isPhone()) return FlxG.mouse.getViewPosition(hudCam).x;
+    return tapped != null ? tapped[0] : finger != null ? finger.x : 640;
+  }
+
+  function menuMouseY():Float
+  {
+    if (!isPhone()) return FlxG.mouse.getViewPosition(hudCam).y;
+    return tapped != null ? tapped[1] : finger != null ? finger.y : 360;
+  }
 
   function menuCursor(name:String):Void
   {
+    if (isPhone()) return;
     FlxG.mouse.visible = true;
     FlxG.mouse.load(fileImage('cursor/cursor-' + name), 1, 0, 0);
   }
@@ -376,7 +565,12 @@ class AnimaniaMenus extends Module
   }
 
   function menuOpenUrl(url:String):Void { FlxG.openURL(url); }
-  function menuQuit():Void { FlxG.stage.window.close(); }
+  function menuQuit():Void
+  {
+    // Apps on a phone don't close themselves.
+    if (!isPhone()) FlxG.stage.window.close();
+    else if (screen != 'title') change('title');
+  }
   // V-Slice's scripts can't ask the internet.
   function menuWebText(url:String):Dynamic { return false; }
   function menuWebPicture(url:String):Dynamic { return false; }
@@ -619,6 +813,7 @@ class AnimaniaMenus extends Module
     // The game may ask more than once per picture.
     if (!mine || FlxG.game.ticks == lastTick) return;
     lastTick = FlxG.game.ticks;
+    readFingers();
     var dt:Float = Math.min(event.elapsed, 0.1);
     time += dt;
     hangCurtain();

@@ -630,6 +630,15 @@ class AnimaniaWinterHorrorlandSong extends Song
     game.refresh();
   }
 
+  // The space bar, or a tap above the arrows on a phone.
+  function struck():Bool
+  {
+    var core = ModuleHandler.getModule('AnimaniaCore');
+    if (core == null || !core.scriptCall('isPhone', [])) return FlxG.keys.justPressed.SPACE;
+    var menus = ModuleHandler.getModule('AnimaniaMenus');
+    return menus != null && menus.scriptCall('tappedAbove', []);
+  }
+
   function updateFight():Void
   {
     if (!fighting) return;
@@ -643,7 +652,7 @@ class AnimaniaWinterHorrorlandSong extends Song
     if (target < 0) return;
     var late:Float = beat - target;
     var auto:Bool = (autoFight || game.isBotPlayMode) && late >= 0;
-    if ((FlxG.keys.justPressed.SPACE || auto) && late >= -0.65 && late <= 0.5)
+    if ((struck() || auto) && late >= -0.65 && late <= 0.5)
     {
       splash.angle = FlxG.random.float(-50, 50);
       splash.visible = true;
