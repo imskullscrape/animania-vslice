@@ -36,7 +36,7 @@ class AnimaniaScreenShakeEvent extends SongEvent
     var core = ModuleHandler.getModule('AnimaniaCore');
 
     if (num(value.gameTime, 0) > 0) state.camGame.shake(num(value.gameIntensity, 0), num(value.gameTime, 0));
-    if (num(value.hudTime, 0) > 0) state.camHUD.shake(num(value.hudIntensity, 0), num(value.hudTime, 0));
+    if (num(value.hudTime, 0) > 0 && !core.scriptGet('calm')) state.camHUD.shake(num(value.hudIntensity, 0), num(value.hudTime, 0));
   }
 
 }

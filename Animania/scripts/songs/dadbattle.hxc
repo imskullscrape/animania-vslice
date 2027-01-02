@@ -22,6 +22,14 @@ import funkin.play.song.Song;
 
 class AnimaniaDadbattleSong extends Song
 {
+  // The game is about to load it: the loading screen comes first.
+  override function cacheCharts(?force:Bool):Void
+  {
+    var menus = ModuleHandler.getModule('AnimaniaMenus');
+    if (menus != null) menus.scriptCall('songAsked', [this.id]);
+    super.cacheCharts(force == true);
+  }
+
   public function new()
   {
     super('animania-dadbattle');
@@ -75,6 +83,7 @@ class AnimaniaDadbattleSong extends Song
   static final REST_Y:Float = -232;
 
   var chroma:FlxRuntimeShader = null;
+  var chromaOn:Bool = false;
   var rays:FlxRuntimeShader = null;
   var raysSprite:FunkinSprite = null;
   var danger:FlxRuntimeShader = null;
@@ -150,6 +159,8 @@ class AnimaniaDadbattleSong extends Song
   {
     mirrors = [];
     mirrorShaders = [];
+    // That is everybody twice: too much for a phone.
+    if (core().scriptCall('isPhone', [])) return;
     var stage = game.currentStage;
     for (i in 0...2)
     {
@@ -246,7 +257,8 @@ class AnimaniaDadbattleSong extends Song
     // The colours of old camera films. Restarting removes all shaders.
     chroma = mods.scriptCall('loadShader', ['chromaticAbberation']);
     chroma.setFloat('strength', 0.0);
-    mods.scriptCall('addShader', [chroma]);
+    mods.scriptCall('addShader', [chroma, true]);
+    chromaOn = false;
   }
 
   override function onSongRetry(event):Void
@@ -288,9 +300,15 @@ class AnimaniaDadbattleSong extends Song
     danger.setFloat('fadeSize', Math.max(0.01, part * 0.9));
     danger.setFloat('gradientAlpha', Math.max(0, Math.cos(dangerTime * 3)) * core().scriptGet('hudAlpha'));
     rays.setFloat('iTime', time);
-    chroma.setFloat('strength', game.currentStage.getNamedProp('fgRedOverlay').alpha / 8);
+    var red:Float = game.currentStage.getNamedProp('fgRedOverlay').alpha / 8;
+    if ((red > 0.0005) != chromaOn)
+    {
+      chromaOn = !chromaOn;
+      core().scriptCall('wakeShader', [chroma, chromaOn]);
+    }
+    if (chromaOn) chroma.setFloat('strength', red);
     for (shader in mirrorShaders) shader.setFloat('iTime', time);
-    updateMirrors();
+    if (mirrors.length > 0) updateMirrors();
 
     if (!resting && game.currentStage.getDad().getCurrentAnimation().indexOf('idle') != -1)
     {

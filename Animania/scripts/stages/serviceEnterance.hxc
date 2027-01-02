@@ -208,6 +208,8 @@ class AnimaniaServiceEntranceStage extends Stage
     for (trip in trips) if (trip != null) trip.active = true;
   }
 
+  var rimNow:Float = -1;
+
   override function onUpdate(event):Void
   {
     super.onUpdate(event);
@@ -229,8 +231,12 @@ class AnimaniaServiceEntranceStage extends Stage
     var lamp = getNamedProp('vendingLight');
     lamp.alpha = Math.min(1, lamp.alpha + (flickerTo - lamp.alpha) * Math.min(1, event.elapsed * 20));
 
-    setRim(bfRim, 0xFFFFF56D, rims.value);
-    setRim(dadRim, 0xFFFFFFFF, rims.value);
+    if (rims.value != rimNow)
+    {
+      rimNow = rims.value;
+      setRim(bfRim, 0xFFFFF56D, rims.value);
+      setRim(dadRim, 0xFFFFFFFF, rims.value);
+    }
 
     if (rain == null) return;
     var length:Float = Math.max(1, state.currentSongLengthMs);

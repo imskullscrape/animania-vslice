@@ -10,6 +10,7 @@ import flixel.FlxCamera;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.text.FlxText;
 import flixel.util.FlxSave;
+import funkin.FunkinMemory;
 import funkin.play.PlayState;
 import funkin.play.PlayStatePlaylist;
 import funkin.data.song.SongRegistry;
@@ -94,10 +95,110 @@ class AnimaniaMenus extends Module
       return;
     }
     leave();
+    letGo();
     if (state is OptionsState) addSwitch(state);
     if (!wantedHere()) return;
     if (state is TitleState) enter('title');
     else if (state is MainMenuState || state is FreeplayState || state is StoryMenuState) enter(cameFrom);
+  }
+
+  // ------------------------------------------------- the loading screen
+
+  // The song somebody asked for, and when.
+  var askedSong:String = '';
+  var askedAt:Int = -1;
+  var passing:Bool = false;
+  // What will be played after it.
+  var request:Dynamic = null;
+  var pictures:Array<String> = [];
+  var picturesDone:Int = 0;
+  var keptPictures:Array<String> = [];
+
+  /** Animania's songs say when the game is about to load them. */
+  public function songAsked(id:String):Void
+  {
+    if (passing || id == 'animania-manager') return;
+    askedSong = id;
+    askedAt = FlxG.game.ticks;
+  }
+
+  // The game leaves its screen for a song right after that: the loading screen goes first.
+  override function onStateChangeBegin(event):Void
+  {
+    super.onStateChangeBegin(event);
+    var id:String = askedSong;
+    askedSong = '';
+    if (id == '' || FlxG.game.ticks != askedAt || event.eventCanceled) return;
+    event.cancel();
+    if (PlayStatePlaylist.isStoryMode) loadFirst(id, PlayStatePlaylist.campaignDifficulty, null);
+    else
+      loadFirst(id, FreeplayState.rememberedDifficulty, FreeplayState.rememberedVariation);
+  }
+
+  function loadFirst(id:String, difficulty:String, variation:String):Void
+  {
+    request = {id: id, difficulty: difficulty, variation: variation};
+    loadingFor = id;
+    enter('loading');
+  }
+
+  // The pictures are read beside the game, which finds them ready afterwards.
+  function readPictures():Void
+  {
+    pictures = [];
+    picturesDone = 0;
+    var lists = SerializerUtil.fromJSON(Assets.getText(fileJson('loading')));
+    var list = ReflectUtil.getAnonymousField(lists, loadingFor);
+    if (list == null) return;
+    pictures = list;
+    for (path in pictures) loadPicture(path);
+  }
+
+  function loadPicture(path:String):Void
+  {
+    if (FlxG.bitmap.get(path) != null || !Assets.exists(path))
+    {
+      picturesDone++;
+      return;
+    }
+    var future = Assets.loadBitmapData(path);
+    future.onComplete(function(data)
+    {
+      if (FlxG.bitmap.get(path) == null)
+      {
+        FlxG.bitmap.add(data, false, path).persist = true;
+        // The game clears its memory between screens, but not of these.
+        FunkinMemory.permanentCacheTexture(path);
+        keptPictures.push(path);
+      }
+      picturesDone++;
+    });
+    future.onError(function(_) { picturesDone++; });
+  }
+
+  /** From now on they go like all others, with the next screen. */
+  function letGo():Void
+  {
+    for (path in keptPictures)
+    {
+      FunkinMemory.permanentCachedTextures.remove(path);
+      FunkinMemory.currentCachedTextures.set(path, FlxG.bitmap.get(path));
+    }
+    keptPictures = [];
+  }
+
+  function menuLoaded():Float { return pictures.length == 0 ? 1 : picturesDone / pictures.length; }
+
+  function menuLoadingDone():Void
+  {
+    var song = request == null ? null : SongRegistry.instance.fetchEntry(request.id);
+    if (song == null) return;
+    var params:Dynamic = {targetSong: song, targetDifficulty: request.difficulty};
+    if (request.variation != null) params.targetVariation = request.variation;
+    playing = '';
+    passing = true;
+    LoadingState.loadPlayState(params, true);
+    passing = false;
   }
 
   // Whether it is one of V-Slice's own screens.
@@ -137,6 +238,7 @@ class AnimaniaMenus extends Module
     backButton = null;
     listen();
     if (!isPhone()) FlxG.mouse.visible = true;
+    if (name == 'loading') readPictures();
     open(name);
     if (isPhone()) addBack();
   }
@@ -257,7 +359,7 @@ class AnimaniaMenus extends Module
     wentBack = false;
     if (backButton == null) return;
     // Going back from the title would lead out of the game.
-    backButton.visible = screen != 'title';
+    backButton.visible = screen != 'title' && screen != 'loading';
     if (tapped == null || !backButton.visible) return;
     if (tapped[0] + sideRoom() > 175 || tapped[1] + topRoom() > 125) return;
     wentBack = true;
@@ -279,7 +381,7 @@ class AnimaniaMenus extends Module
     backButton.cameras = [cam];
     backButton.scrollFactor.set(0, 0);
     backButton.zIndex = 100000; unsorted = true;
-    backButton.visible = screen != 'title';
+    backButton.visible = screen != 'title' && screen != 'loading';
     FlxG.state.add(backButton);
   }
 
@@ -330,11 +432,30 @@ class AnimaniaMenus extends Module
       FunkinSound.playOnce(fileSound('confirmMenu'));
       FlxG.switchState(function() { return new MainMenuState(); });
     });
+    var effects:Bool = arrowEffects();
+    var second = list.createItem(effects ? 'ARROW EFFECTS: ON' : 'ARROW EFFECTS: OFF', function() {});
+    second.callback = function()
+    {
+      save.data.arrows = !arrowEffects();
+      save.flush();
+      FunkinSound.playOnce(fileSound('confirmMenu'));
+      FlxG.switchState(function() { return new OptionsState(); });
+    };
     // Before the way out, with a little less room between them all.
     var all = list.items.members;
     all.remove(item);
+    all.remove(second);
     all.insert(all.length - 1, item);
-    for (i in 0...all.length) all[i].y = 60 + i * 620 / all.length;
+    all.insert(all.length - 1, second);
+    for (i in 0...all.length) all[i].y = 50 + i * 640 / all.length;
+  }
+
+  /** Whether the arrows may move about in the songs. Not under fingers, unless it is asked for. */
+  public function arrowEffects():Bool
+  {
+    wantedHere();
+    if (save.data.arrows == null) return !isPhone();
+    return save.data.arrows == true;
   }
 
   // Files: the menus' own ones first, then the mod's and the game's.
@@ -489,7 +610,8 @@ class AnimaniaMenus extends Module
   function menuCursor(name:String):Void
   {
     if (isPhone()) return;
-    FlxG.mouse.visible = true;
+    FlxG.mouse.visible = name != 'hidden';
+    if (name == 'hidden') return;
     FlxG.mouse.load(fileImage('cursor/cursor-' + name), 1, 0, 0);
   }
 
@@ -511,7 +633,11 @@ class AnimaniaMenus extends Module
 
   function menuFadeMusic(volume:Float, seconds:Float, ?pitch:Float):Void
   {
-    if (FlxG.sound.music != null) FlxG.sound.music.fadeIn(seconds, FlxG.sound.music.volume, volume);
+    var music = FlxG.sound.music;
+    if (music == null) return;
+    if (pitch == null) music.fadeIn(seconds, music.volume, volume);
+    else
+      FlxTween.tween(music, {pitch: pitch}, seconds, {ease: FlxEase.expoOut});
   }
 
   // Songs and scores
@@ -541,7 +667,9 @@ class AnimaniaMenus extends Module
     playing = '';
     PlayStatePlaylist.reset();
     if (FlxG.sound.music != null) FlxG.sound.music.stop();
-    LoadingState.loadPlayState({targetSong: song, targetDifficulty: difficulty}, true);
+    if (seamless == true) LoadingState.loadPlayState({targetSong: song, targetDifficulty: difficulty}, true);
+    else
+      loadFirst(id, difficulty, null);
   }
 
   function menuPlayWeek(id:String, title:String, songs:Array<String>, difficulty:String):Void
@@ -553,9 +681,8 @@ class AnimaniaMenus extends Module
     PlayStatePlaylist.campaignId = id;
     PlayStatePlaylist.campaignTitle = title;
     PlayStatePlaylist.campaignDifficulty = difficulty;
-    var song = SongRegistry.instance.fetchEntry(PlayStatePlaylist.playlistSongIds.shift());
     if (FlxG.sound.music != null) FlxG.sound.music.stop();
-    LoadingState.loadPlayState({targetSong: song, targetDifficulty: difficulty}, true);
+    loadFirst(PlayStatePlaylist.playlistSongIds.shift(), difficulty, null);
   }
 
   function menuOptions(which:String):Void
@@ -596,6 +723,7 @@ class AnimaniaMenus extends Module
       case 'freeplay': buildFreeplay();
       case 'credits': buildCredits();
       case 'options': buildOptions();
+      case 'loading': buildLoading();
       default:
     }
   }
@@ -832,6 +960,7 @@ class AnimaniaMenus extends Module
       case 'freeplay': updateFreeplay(dt);
       case 'credits': updateCredits(dt);
       case 'options': updateOptions(dt);
+      case 'loading': updateLoading(dt);
       default:
     }
     if (!mine) return;
@@ -1278,52 +1407,44 @@ void main() {
     pick(chosenButton);
   }
 
-  // The music draws a line at the left and bars at the bottom.
+  // The music draws a wave at the left, 133 steps a second. It is the same every time,
+  // so it is drawn once and for all: twelve long pictures, one after the other.
+  static final WAVE_PART:Int = 1463;
+  static final WAVE_PARTS:Int = 12;
+  var waveAt:Int = -1;
+
   function buildBars():Void
   {
     bars = [];
-    // The song itself: 133 steps a second, each with its two swings.
-    if (wave == null)
+    waveAt = -1;
+    for (i in 0...WAVE_PARTS)
     {
-      wave = [];
-      var text = Assets.getText(fileTxt('loopwave'));
-      if (text != null) wave = StringTools.trim(text).split('\n');
-    }
-    for (i in 0...150)
-    {
-      var bar = box(0, -20 + i * 5, 40, 5, 0xFFFFFFFF, 0);
-      bar.origin.set(0, 0);
-      bar.alpha = 0.8;
-      bars.push(bar);
+      var strip = picture('menus/menu/wave/' + i, -48, 0, 0);
+      strip.origin.set(0, 0);
+      strip.scale.set(1, 5);
+      strip.antialiasing = false;
+      strip.alpha = 0.8;
+      strip.visible = false;
+      bars.push(strip);
     }
   }
-
-  static var wave:Array<String> = null;
-  static final SWINGS:String = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/';
 
   // It runs upwards; what is heard now comes in at the bottom.
   function drawWave():Void
   {
-    if (wave == null || wave.length == 0) return;
-    var total:Int = wave.length * 133;
-    var now:Int = Math.floor(songTime() * 0.133);
-    for (i in 0...bars.length)
+    if (bars.length == 0) return;
+    var now:Int = Math.floor(songTime() * 0.133) % (WAVE_PART * WAVE_PARTS);
+    if (now < 0) now = 0;
+    var part:Int = Math.floor(now / WAVE_PART);
+    var before:Int = (part + WAVE_PARTS - 1) % WAVE_PARTS;
+    if (part != waveAt)
     {
-      var at:Int = now - (bars.length - 1 - i);
-      while (at < 0) at += total;
-      at = at % total;
-      var second:String = wave[Math.floor(at / 133)];
-      var place:Int = (at % 133) * 2;
-      var left:Float = 18;
-      var right:Float = 18;
-      if (place + 1 < second.length)
-      {
-        left += SWINGS.indexOf(second.charAt(place)) * 0.95;
-        right += SWINGS.indexOf(second.charAt(place + 1)) * 0.95;
-      }
-      bars[i].x = 32 - left;
-      bars[i].scale.x = (left + right) / 40;
+      waveAt = part;
+      for (i in 0...bars.length) bars[i].visible = i == part || i == before;
     }
+    var top:Float = 725 + 5 * (part * WAVE_PART - now);
+    bars[part].setPosition(-48, top);
+    bars[before].setPosition(-48, top - 5 * WAVE_PART);
   }
 
   function snow(anywhere:Bool):Void
@@ -2660,6 +2781,7 @@ void main() {
 
   var disc:Int = 0;
   var discAt:Float = 0;
+  var placedAt:Float = -99;
   var discs:Array<Dynamic> = [];
   var bed:Dynamic;
   var guy:Dynamic = null;
@@ -2693,6 +2815,7 @@ void main() {
   {
     cameFrom = 'freeplay';
     gone = false;
+    placedAt = -99;
     skinNow = '';
     guy = null;
     girl = null;
@@ -2982,6 +3105,8 @@ void main() {
   }
 
   /** Stars light up one by one, and the points run to their number. */
+  var shownDisc:Int = -1;
+
   function countUp(dt:Float):Void
   {
     starTime += dt;
@@ -2993,6 +3118,8 @@ void main() {
         setStar(starsLit - 10, 'flame');
       starsLit++;
     }
+    if (scoreNow == scoreGoal && clearNow == clearGoal && shownDisc == disc) return;
+    shownDisc = disc;
     var part:Float = 1 - Math.exp(-dt * 8.5);
     scoreNow += (scoreGoal - scoreNow) * part;
     clearNow += (clearGoal - clearNow) * part;
@@ -3113,8 +3240,11 @@ void main() {
 
   function placeDiscs(part:Float):Void
   {
+    // Nothing moved since the last time.
+    if (discAt == disc && placedAt == disc && !gone) return;
     discAt += (disc - discAt) * part;
     if (Math.abs(disc - discAt) < 0.001) discAt = disc;
+    placedAt = discAt;
     for (i in 0...discs.length)
     {
       var plate = discs[i][0];
@@ -3232,6 +3362,137 @@ void main() {
       stopThemes();
       menuPlaySong(info.id, only(info) ? 'hard' : LEVELS[level], '');
     });
+  }
+
+  // --------------------------------------------------------------- loading
+
+  // Before a song: Boyfriend eats his way along the noodle while it loads.
+  var loadingFor:String = '';
+  var eater:Dynamic = null;
+  var noodle:Dynamic = null;
+  var pressStart:Dynamic = null;
+  var loadingDark:Dynamic = null;
+  var meters:Array<Dynamic> = [];
+  var meterAt:Array<Int> = [];
+  var meterWave:String = '';
+  var fullUp:Bool = false;
+
+  function loadingLook():String
+  {
+    return switch (loadingFor)
+    {
+      case 'animania-bopeebo' | 'animania-fresh': '-week1';
+      case 'animania-dadbattle': '-week1-dadbattle';
+      case 'animania-phone-call': '-komi';
+      case 'animania-winter-horrorland': '-wh';
+      default: '';
+    }
+  }
+
+  function buildLoading():Void
+  {
+    var look:String = loadingLook();
+    var noodles:Bool = look != '-wh' && look != '-week1-dadbattle';
+    fullUp = false;
+    eater = null;
+    noodle = null;
+    meters = [];
+    meterAt = [];
+    var back = picture('loadingScreen/funkin' + look, 0, 0, 1);
+    var fit:Float = 1280 / back.frameWidth;
+    back.scale.set(fit, fit);
+    back.updateHitbox();
+    back.x = 0;
+    back.y = 0;
+    if (look == '-week1-dadbattle') buildMeters();
+    if (noodles)
+    {
+      noodle = picture('loadingScreen/longNoodle', 117, 671.65, 20);
+      picture('loadingScreen/boxOfNoodles', 17, 581, 21);
+      eater = film('loadingScreen/bf', 1088, 584.75, 22, [['eat', 'bf ate', 24, true], ['full', 'load complete', 24, false]]);
+    }
+    pressStart = film('loadingScreen/pressEnter', 375.5, 631.75, 30, [['y', 'press to start', 24, false]]);
+    pressStart.visible = false;
+    if (look == '-wh')
+    {
+      pressStart.color = 0xFF808080;
+      pressStart.scale.set(0.7, 0.7);
+    }
+    loadingDark = box(-360, -640, 2000, 2000, 0xFF000000, 50);
+    menuCursor('hidden');
+    shownHand = false;
+    FlxTween.tween(loadingDark, {alpha: 0}, noodles ? 0.4 : 2);
+    playing = '';
+    menuPlayMusic(look == '-week1-dadbattle' ? 'loadingThemeLol/loadingThemeLol-dadbattle' : 'loadingThemeLol', 4);
+    if (look == '-wh') menuFadeMusic(1, 2.5, 0.1);
+  }
+
+  // Eleven rows of lights that jump to the music.
+  function buildMeters():Void
+  {
+    meterWave = Assets.getText(fileTxt('dadbattleviz'));
+    for (i in 0...11)
+    {
+      var row:String = 'v' + (i < 10 ? '0' : '') + i + 'l';
+      var looks:Array<Dynamic> = [];
+      for (n in 0...14) looks.push(['l' + n, row + (n < 10 ? '0' : '') + n, 24, false]);
+      meters.push(film('loadingScreen/meters', METERS[i][0], METERS[i][1], 5 + i, looks));
+      meterAt.push(0);
+    }
+  }
+
+  static final METERS:Array<Dynamic> = [
+    [-9.3, -7.7], [-9.3, 140.3], [-9.3, 336.3], [264.7, 308.3], [444.7, 462.3], [576.7, 350.3], [669.7, 341.3], [925.7, 294.3],
+    [885.7, 196.3], [1073.7, 25.3], [1007.7, -7.7]
+  ];
+
+  function updateMeters(dt:Float):Void
+  {
+    if (meters.length == 0 || meterWave == null) return;
+    var rows:Int = Math.floor(meterWave.length / 11);
+    var at:Int = Math.floor(songTime() / 50) % rows;
+    for (i in 0...meters.length)
+    {
+      var level:Int = 'abcdefghijklmn'.indexOf(meterWave.charAt(at * 11 + i));
+      if (level < 0 || level == meterAt[i]) continue;
+      meterAt[i] = level;
+      meters[i].animation.play('l' + level, true);
+    }
+  }
+
+  function updateLoading(dt:Float):Void
+  {
+    updateMeters(dt);
+    var part:Float = FlxMath.bound(menuLoaded(), 0, 1);
+    if (eater != null)
+    {
+      var to:Float = fullUp ? 147.05 : 1088 - 982 * part;
+      eater.x += (to - eater.x) * (1 - Math.exp(-dt * 8.5));
+      noodle.clipRect = new FlxRect(0, 0, Math.max(1, eater.x + 45 - 117), 21);
+    }
+    if (!fullUp)
+    {
+      if (part < 1 || time < 0.5) return;
+      fullUp = true;
+      if (eater != null)
+      {
+        eater.x = 106;
+        eater.y = 564.75;
+        eater.animation.play('full', true);
+        noodle.visible = false;
+      }
+      pressStart.visible = true;
+      pressStart.animation.play('y', true);
+      return;
+    }
+    if (!hit('accept') && !hit('click')) return;
+    busy = true;
+    menuFadeMusic(0, 0.5);
+    FlxG.camera.zoom = 1.025;
+    FlxTween.tween(FlxG.camera, {zoom: 1}, 0.3, {ease: FlxEase.quadOut});
+    FlxTween.cancelTweensOf(loadingDark);
+    FlxTween.tween(loadingDark, {alpha: 1}, 1);
+    wait(1.1, function() { menuLoadingDone(); });
   }
 
   // --------------------------------------------------------------- options

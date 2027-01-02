@@ -220,21 +220,44 @@ class AnimaniaMainStageStage extends Stage
     if (high != null) return;
     high = core().scriptCall('loadShader', ['high']);
     trippy = core().scriptCall('loadShader', ['trippy']);
-    core().scriptCall('addShader', [high]);
-    core().scriptCall('addShader', [trippy]);
+    core().scriptCall('addShader', [high, true]);
+    core().scriptCall('addShader', [trippy, true]);
+    highOn = false;
+    trippyOn = false;
     updateShaders(0);
   }
+
+  var highOn:Bool = false;
+  var trippyOn:Bool = false;
+  // What the rims were last set to.
+  var rimsNow:Array<Dynamic> = [];
 
   function updateShaders(elapsed:Float):Void
   {
     if (high == null) return;
     fx.highTime += elapsed;
     fx.time += elapsed * fx.speed;
-    high.setFloat('iTime', fx.highTime);
-    high.setFloat('effectiveness', fx.high);
-    trippy.setFloat('iTime', fx.time);
-    trippy.setFloat('darkness', fx.dark);
-    trippy.setFloat('intensity', fx.intensity);
+    if ((fx.high > 0.0005) != highOn)
+    {
+      highOn = !highOn;
+      core().scriptCall('wakeShader', [high, highOn]);
+    }
+    if ((fx.dark > 0.0005) != trippyOn)
+    {
+      trippyOn = !trippyOn;
+      core().scriptCall('wakeShader', [trippy, trippyOn]);
+    }
+    if (highOn)
+    {
+      high.setFloat('iTime', fx.highTime);
+      high.setFloat('effectiveness', fx.high);
+    }
+    if (trippyOn)
+    {
+      trippy.setFloat('iTime', fx.time);
+      trippy.setFloat('darkness', fx.dark);
+      trippy.setFloat('intensity', fx.intensity);
+    }
   }
 
   override function onGameOver(event):Void
@@ -248,8 +271,12 @@ class AnimaniaMainStageStage extends Stage
     super.onUpdate(event);
     if (lights.length == 0 || PlayState.instance == null || PlayState.instance.isPlayerDying) return;
     updateShaders(event.elapsed);
-    setRim(bfRim, rims.bfColor, rims.bf);
-    setRim(dadRim, rims.dadColor, rims.dad);
+    if (rimsNow[0] != rims.bfColor || rimsNow[1] != rims.bf || rimsNow[2] != rims.dadColor || rimsNow[3] != rims.dad)
+    {
+      rimsNow = [rims.bfColor, rims.bf, rims.dadColor, rims.dad];
+      setRim(bfRim, rims.bfColor, rims.bf);
+      setRim(dadRim, rims.dadColor, rims.dad);
+    }
 
     var fade:Float = Conductor.instance.beatLengthMs / 1000 * event.elapsed;
     for (name in ['floorLights', 'floorLightsBlendy'])
@@ -260,10 +287,17 @@ class AnimaniaMainStageStage extends Stage
     for (light in lights)
     {
       if (light[3] > 0 && !solo) light[3] = Math.max(0, light[3] - fade * 3.3);
-      light[1].angle = light[0].angle;
-      light[2].angle = light[0].angle;
-      light[1].alpha = light[3];
-      light[2].alpha = light[3] * 0.9;
+      if (light[1].angle != light[0].angle)
+      {
+        light[1].angle = light[0].angle;
+        light[2].angle = light[0].angle;
+      }
+      if (light[3] != light[4])
+      {
+        light[4] = light[3];
+        light[1].alpha = light[3];
+        light[2].alpha = light[3] * 0.9;
+      }
     }
     if (cameraDance || tilt != 0 || dancing)
     {

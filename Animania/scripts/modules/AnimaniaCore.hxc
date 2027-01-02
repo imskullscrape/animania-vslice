@@ -10,6 +10,7 @@ import funkin.Highscore;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinSprite;
 import funkin.modding.module.Module;
+import funkin.modding.module.ModuleHandler;
 import funkin.play.Countdown;
 import funkin.play.CountdownStep;
 import funkin.play.PauseSubState;
@@ -73,6 +74,24 @@ class AnimaniaCore extends Module
     if (Preferences.downscroll) return true;
     if (!isPhone() || PlayState.instance == null || PlayState.instance.playerStrumline == null) return false;
     return PlayState.instance.playerStrumline.isDownscroll == true;
+  }
+
+  // Arrows that stand still: always with fingers, otherwise as the player likes.
+  public var calm:Bool = false;
+
+  function isCalm():Bool
+  {
+    var menus = ModuleHandler.getModule('AnimaniaMenus');
+    var wanted:Dynamic = menus == null ? null : menus.scriptCall('arrowEffects', []);
+    return wanted == null ? isPhone() : wanted == false;
+  }
+
+  function keepCalm():Void
+  {
+    var hud = play.camHUD;
+    if (hud.angle != 0) hud.angle = 0;
+    if (hud.y != 0) hud.y = 0;
+    if (play.defaultHUDCameraZoom != 1) play.defaultHUDCameraZoom = 1;
   }
 
   // ----------------------------------------------------- behind other windows
@@ -242,6 +261,7 @@ class AnimaniaCore extends Module
     hud = [];
     digits = [];
     popups = [];
+    popupPool = [];
     zoomed = [];
     bare = false;
     shaders = [];
@@ -264,8 +284,11 @@ class AnimaniaCore extends Module
     }
     linePlaces = [[play.playerStrumline.x, play.playerStrumline.y], [play.opponentStrumline.x, play.opponentStrumline.y]];
     arrowX = [];
+    calm = isCalm();
+    lastDown = isDown();
     resetModchart();
     buildHud();
+    hudStale = true;
     readStage();
     PauseSubState.musicSuffix = stagePauseMusic;
   }
@@ -350,7 +373,7 @@ class AnimaniaCore extends Module
 
   public function keepZoom(sprite:FunkinSprite, factor:Float, start:Float):Void
   {
-    zoomed.push([sprite, factor, start, sprite.x, sprite.y, sprite.scale.x, sprite.scale.y]);
+    zoomed.push([sprite, factor, start, sprite.x, sprite.y, sprite.scale.x, sprite.scale.y, null]);
   }
 
   function updateZoomed():Void
@@ -364,12 +387,27 @@ class AnimaniaCore extends Module
       if (sprite == null || !sprite.exists || sprite.scrollFactor == null) continue;
       var zoom:Float = entry[2] + (camera.zoom - entry[2]) * entry[1];
       var size:Float = zoom / camera.zoom;
-      sprite.scale.set(entry[5] * size, entry[6] * size);
-      sprite.updateHitbox();
+      if (Math.abs(size - 1) < 0.0005)
+      {
+        if (sprite.x != entry[3] || sprite.scale.x != entry[5])
+        {
+          entry[7] = 1;
+          sprite.scale.set(entry[5], entry[6]);
+          sprite.updateHitbox();
+          sprite.x = entry[3];
+          sprite.y = entry[4];
+        }
+        continue;
+      }
+      if (entry[7] == null || Math.abs(entry[7] - size) > 0.0004)
+      {
+        entry[7] = size;
+        sprite.scale.set(entry[5] * size, entry[6] * size);
+        sprite.updateHitbox();
+      }
       var moveX:Float = camera.scroll.x * sprite.scrollFactor.x;
       var moveY:Float = camera.scroll.y * sprite.scrollFactor.y;
-      sprite.x = moveX + midX + (entry[3] - moveX - midX) * size;
-      sprite.y = moveY + midY + (entry[4] - moveY - midY) * size;
+      sprite.setPosition(moveX + midX + (entry[3] - moveX - midX) * size, moveY + midY + (entry[4] - moveY - midY) * size);
     }
   }
 
@@ -382,10 +420,29 @@ class AnimaniaCore extends Module
     return new FlxRuntimeShader(Assets.getText(Paths.frag('animania/' + name)));
   }
 
-  public function addShader(shader:Dynamic):Void
+  /** A full-screen effect; `sleeping` until `wakeShader`. */
+  public function addShader(shader:Dynamic, ?sleeping:Bool):Void
   {
-    shaders.push(new ShaderFilter(shader));
-    play.camGame.filters = shaders;
+    shaders.push([new ShaderFilter(shader), sleeping != true, shader]);
+    applyShaders();
+  }
+
+  /** Effects that change nothing still cost time, so they are only there when they do. */
+  public function wakeShader(shader:Dynamic, on:Bool):Void
+  {
+    for (entry in shaders)
+    {
+      if (entry[2] != shader || entry[1] == on) continue;
+      entry[1] = on;
+      applyShaders();
+    }
+  }
+
+  function applyShaders():Void
+  {
+    var awake:Array<Dynamic> = [];
+    for (entry in shaders) if (entry[1]) awake.push(entry[0]);
+    play.camGame.filters = awake;
   }
 
   public function clearShaders():Void
@@ -528,6 +585,7 @@ class AnimaniaCore extends Module
     hudTweens = [];
     hudAlpha = 1;
     hudShift = 0;
+    hudStale = true;
     showsRatings = true;
     leaving = false;
     holding = [0, 0];
@@ -558,101 +616,179 @@ class AnimaniaCore extends Module
     hudTweens.push(FlxTween.num(hudShift, shift, seconds, {ease: ease}, function(value) { hudShift = value; }));
   }
 
+  // What was last drawn. Scripts are slow, so nothing is set twice.
+  var hudStale:Bool = true;
+  var lastFlipped:Bool = false;
+  var lastAlpha:Float = -1;
+  var lastShift:Float = 0;
+  var lastPart:Float = -1;
+  var lastStolen:Float = -1;
+  var lastZoom:Float = -1;
+  var lastLook:Array<Dynamic> = [];
+  var leftClip:FlxRect = null;
+  var stolenClip:FlxRect = null;
+  // The score's pictures: [sprite, middle x, middle y, half its width, half its height, size]
+  var scoreParts:Array<Dynamic> = [];
+  var shownDigits:Int = 1;
+  var iconCheck:Int = 0;
+
+  function measureScore():Void
+  {
+    scoreParts = [];
+    for (i in -1...digits.length)
+    {
+      var sprite = i < 0 ? scoreLabel : digits[i];
+      for (entry in hud)
+      {
+        if (entry[0] != sprite) continue;
+        var size:Float = i < 0 ? 0.55 : 0.75 * Math.pow(0.8825, i);
+        scoreParts.push([sprite, entry[1] + sprite.width / 2, entry[2] + sprite.height / 2, sprite.width / 2, sprite.height / 2, size]);
+      }
+    }
+  }
+
   function updateHud():Void
   {
     if (bare)
     {
-      for (entry in hud) entry[0].visible = false;
+      if (hudStale) for (entry in hud) entry[0].visible = false;
+      hudStale = false;
       for (sprite in [fullCombo, fullComboGlow, play.iconP1, play.iconP2]) sprite.visible = false;
       play.health = 1;
       return;
     }
-    var down:Bool = isDown();
-    for (entry in hud)
+    if (flipped != lastFlipped)
     {
-      entry[0].alpha = hudAlpha;
-      entry[0].y = entry[2] + hudShift;
+      lastFlipped = flipped;
+      hudStale = true;
+    }
+    var moved:Bool = hudStale || hudAlpha != lastAlpha || hudShift != lastShift;
+    if (hudStale)
+    {
+      leftClip = new FlxRect(0, 0, 728, 37);
+      stolenClip = new FlxRect(0, 0, 0, 37);
+      measureScore();
+      shownScore = -1;
+      lastLook = [];
+      if (flipped)
+      {
+        // Only the bar is left of the HUD, in the colours of the two.
+        barLeft.color = 0xFF7D6BC9;
+        barRight.color = 0xFF794F92;
+        scoreLabel.visible = false;
+        for (digit in digits) digit.visible = false;
+      }
+    }
+    if (moved)
+    {
+      for (entry in hud)
+      {
+        entry[0].alpha = hudAlpha;
+        entry[0].y = entry[2] + hudShift;
+      }
     }
 
     // The bar shows the smoothed health, like FNF's own.
     var health:Float = FlxMath.bound(play.healthLerp, 0, 2);
     var part:Float = flipped ? health / 2 : 1 - health / 2;
-    var width:Float = 728;
-    if (flipped)
+    if (moved || Math.abs(part - lastPart) > 0.0003)
     {
-      // Only the bar is left of the HUD, in the colours of the two.
-      barLeft.color = 0xFF7D6BC9;
-      barRight.color = 0xFF794F92;
-      scoreLabel.visible = false;
-      for (digit in digits) digit.visible = false;
-      fullCombo.visible = false;
+      lastPart = part;
+      leftClip.width = 728 * part;
+      barLeft.clipRect = leftClip;
     }
-    barLeft.clipRect = new FlxRect(0, 0, width * part, 37);
-    barStolen.visible = stolen > 0;
-    if (stolen > 0) barStolen.clipRect = new FlxRect(0, 0, width * stolen / 2, 37);
+    if (moved || stolen != lastStolen)
+    {
+      lastStolen = stolen;
+      barStolen.visible = stolen > 0;
+      stolenClip.width = 364 * stolen;
+      barStolen.clipRect = stolenClip;
+    }
     if (stolen > 0 && play.health > 2 - stolen) play.health = 2 - stolen;
 
-    updateIcon(play.iconP1, barLeft.x + width * part, barBack.y + 25, !flipped, play.health);
-    updateIcon(play.iconP2, barLeft.x + width * part, barBack.y + 25, flipped, 2 - play.health);
+    iconCheck = (iconCheck + 1) % 20;
+    var middle:Float = barLeft.x + 728 * part;
+    updateIcons(middle, barBack.y + 25);
 
-    updateScore(down);
-    calmDown(scoreLabel, 0.55, 0.35);
-    for (i in 0...digits.length) calmDown(digits[i], 0.75 * Math.pow(0.8825, i), 0.35);
+    if (!flipped && (moved || Std.int(play.songScore) != shownScore || Math.abs(play.camHUD.zoom - lastZoom) >= 0.0008 || (!calm && shownScore > 10000 && iconCheck % 2 == 0)))
+      updateScore(moved);
+    var look = lastLook;
+    if (moved || look.length == 0 || look[0] != fullCombo.scale.x || look[1] != fullCombo.angle || look[2] != fullCombo.alpha
+      || look[3] != comboState || look[4] != fullCombo.x) updateFullCombo();
+    hudStale = false;
+    lastAlpha = hudAlpha;
+    lastShift = hudShift;
+  }
 
-    fullCombo.y = (down ? 20 : FlxG.height - fullCombo.height) + hudShift;
-    fullCombo.visible = hudAlpha > 0.05;
+  function updateFullCombo():Void
+  {
+    lastLook = [fullCombo.scale.x, fullCombo.angle, fullCombo.alpha, comboState, fullCombo.x];
+    fullCombo.y = (isDown() ? 20 : FlxG.height - fullCombo.height) + hudShift;
+    fullCombo.visible = hudAlpha > 0.05 && !flipped;
     fullComboGlow.x = fullCombo.x - 5;
     fullComboGlow.y = fullCombo.y - 5;
     fullComboGlow.scale.set(fullCombo.scale.x, fullCombo.scale.y);
     fullComboGlow.angle = fullCombo.angle;
-    if (flipped) fullCombo.visible = false;
     fullComboGlow.visible = comboState != 'Break' && fullCombo.visible;
     if (comboState == 'PFC') fullComboGlow.setColorTransform(1, 1, 0, fullCombo.alpha * 0.9, 255, 255, 0, 0);
     else
       fullComboGlow.setColorTransform(1, 0, 1, fullCombo.alpha * 0.9, 255, 0, 255, 0);
   }
 
-  // The score follows only a part of the HUD's zoom.
-  function calmDown(sprite:FunkinSprite, size:Float, amount:Float):Void
-  {
-    var zoom:Float = play.camHUD.zoom;
-    var part:Float = (1 + (zoom - 1) * amount) / zoom;
-    var middleX:Float = 0;
-    for (entry in hud) if (entry[0] == sprite) middleX = entry[1] + sprite.width / 2;
-    var middleY:Float = sprite.y + sprite.height / 2;
-    sprite.x = FlxG.width / 2 + (middleX - FlxG.width / 2) * part - sprite.width / 2;
-    sprite.y = FlxG.height / 2 + (middleY - FlxG.height / 2) * part - sprite.height / 2;
-    sprite.scale.set(size * part, size * part);
-  }
-
-  function updateScore(down:Bool):Void
+  function updateScore(moved:Bool):Void
   {
     if (play.songScore < 0) play.songScore = 0;
     var score:Int = Std.int(play.songScore);
     if (score != shownScore)
     {
       shownScore = score;
+      moved = true;
       var text:String = '' + score;
+      shownDigits = Std.int(Math.min(text.length, digits.length));
       for (i in 0...digits.length)
       {
-        digits[i].visible = i < text.length;
-        if (i < text.length) digits[i].animation.play(text.charAt(text.length - 1 - i), true);
+        digits[i].visible = i < shownDigits;
+        if (i < shownDigits) digits[i].animation.play(text.charAt(text.length - 1 - i), true);
       }
     }
 
     // The more points, the more they dance.
-    var strength:Float = Math.min(1.5, Math.max(0, score - 10000) / 90000);
-    if (strength <= 0) return;
+    var strength:Float = calm ? 0 : Math.min(1.5, Math.max(0, score - 10000) / 90000);
+    var zoom:Float = play.camHUD.zoom;
+    if (!moved && strength <= 0 && Math.abs(zoom - lastZoom) < 0.0008) return;
+    lastZoom = zoom;
+    // They follow only a part of the HUD's zoom.
+    var part:Float = (1 + (zoom - 1) * 0.35) / zoom;
+    var midX:Float = FlxG.width / 2;
+    var midY:Float = FlxG.height / 2 - hudShift;
     var time:Float = Conductor.instance.songPosition * 0.001;
-    for (i in 0...digits.length)
+    var down:Bool = lastDown;
+    for (i in 0...shownDigits + 1)
     {
-      var phase:Float = i * 0.55;
-      digits[i].y += Math.sin(time * 2.6 + phase) * (0.25 + strength * 1.2);
-      digits[i].angle = (down ? -3 : 0) + Math.sin(time * 1.8 + phase) * (0.2 + strength * 0.8);
+      var it = scoreParts[i];
+      var sprite = it[0];
+      var y:Float = it[2];
+      if (strength > 0)
+      {
+        if (i == 0)
+        {
+          y -= Math.sin(time * 2.0) * (0.15 + strength * 0.65);
+          sprite.angle = (down ? -3.25 : 0) + Math.sin(time * 1.4) * (0.15 + strength * 0.5);
+        }
+        else
+        {
+          var phase:Float = (i - 1) * 0.55;
+          y += Math.sin(time * 2.6 + phase) * (0.25 + strength * 1.2);
+          sprite.angle = (down ? -3 : 0) + Math.sin(time * 1.8 + phase) * (0.2 + strength * 0.8);
+        }
+      }
+      sprite.setPosition(midX + (it[1] - midX) * part - it[3], midY + hudShift + (y - midY) * part - it[4]);
+      var size:Float = it[5] * part;
+      sprite.scale.set(size, size);
     }
-    scoreLabel.y -= Math.sin(time * 2.0) * (0.15 + strength * 0.65);
-    scoreLabel.angle = (down ? -3.25 : 0) + Math.sin(time * 1.4) * (0.15 + strength * 0.5);
   }
+
+  var lastDown:Bool = false;
 
   // ----------------------------------------------------------------- icons
 
@@ -723,25 +859,41 @@ class AnimaniaCore extends Module
     }
   }
 
-  function updateIcon(icon:Dynamic, middle:Float, y:Float, isRight:Bool, health:Float):Void
+  function updateIcons(middle:Float, y:Float):Void
   {
-    iconState(icon, health);
-    if (busyIcon == icon) return;
-    if (!icon.hasAnimation('toDeath') && !icon.hasAnimation('animaniaReady'))
-    {
-      // The game loads the icons anew after a restart.
-      icon.autoUpdate = false;
-      setupIcon(icon);
-    }
-    bopIcon(icon, 0, 1 - Math.pow(0.01, FlxG.elapsed / 0.512));
-    icon.angle = MathUtil.smoothLerpPrecision(icon.angle, 0, FlxG.elapsed, 0.512);
-    icon.alpha = hudAlpha;
-    icon.flipX = false;
-    // The usual icons move against their offset, these along with it.
-    icon.x = (isRight ? middle - 20 : middle - (icon.width - 40)) + icon.iconOffset.x * 2;
+    var back:Float = 1 - Math.pow(0.01, FlxG.elapsed / 0.512);
     var wave:Float = Math.cos((play.health - 1) * 2) * 15;
-    icon.y = y - icon.height / 2 + (isDown() ? 20 - wave : wave - (flipped ? 30 : 10)) + icon.iconOffset.y * 2;
-    if (health < 0.25) icon.angle = (isRight ? 50 : -30) * (0.25 - health);
+    var rise:Float = lastDown ? 20 - wave : wave - (flipped ? 30 : 10);
+    for (i in 0...2)
+    {
+      var icon = i == 0 ? play.iconP1 : play.iconP2;
+      var isRight:Bool = (i == 0) != flipped;
+      var health:Float = i == 0 ? play.health : 2 - play.health;
+      var now:String = icon.getCurrentAnimation();
+      if (now != 'idle' || health > WINNING || health < LOSING) iconState(icon, health);
+      if (busyIcon == icon) continue;
+      if (iconCheck == 0 && !icon.hasAnimation('toDeath') && !icon.hasAnimation('animaniaReady'))
+      {
+        // The game loads the icons anew after a restart.
+        icon.autoUpdate = false;
+        setupIcon(icon);
+      }
+      var wide:Bool = icon.width > icon.height;
+      var size:Float = 125 * (wide ? icon.size.x : icon.size.y);
+      var big:Float = wide ? icon.width : icon.height;
+      if (Math.abs(size - big) > 0.05)
+      {
+        big += (size - big) * back;
+        icon.setGraphicSize(wide ? big : 0, wide ? 0 : big);
+        icon.updateHitbox();
+      }
+      if (health < 0.25) icon.angle = (isRight ? 50 : -30) * (0.25 - health);
+      else if (icon.angle != 0) icon.angle = Math.abs(icon.angle) < 0.02 ? 0 : icon.angle * (1 - back);
+      if (icon.alpha != hudAlpha) icon.alpha = hudAlpha;
+      if (icon.flipX) icon.flipX = false;
+      // The usual icons move against their offset, these along with it.
+      icon.setPosition((isRight ? middle - 20 : middle - (icon.width - 40)) + icon.iconOffset.x * 2, y - icon.height / 2 + rise + icon.iconOffset.y * 2);
+    }
   }
 
   // --------------------------------------------------------------- ratings
@@ -755,25 +907,39 @@ class AnimaniaCore extends Module
   var combo:Int = 0;
   var comboPoints:Float = 0;
 
+  // The same few pictures show every rating, each always in the same layer.
+  var popupPool:Array<Dynamic> = [];
+
   function clearPopups():Void
   {
     for (sprite in popups)
     {
       FlxTween.cancelTweensOf(sprite);
-      play.remove(sprite, true);
-      sprite.destroy();
+      sprite.visible = false;
     }
     popups = [];
   }
 
-  function popup(prefix:String, x:Float, y:Float, size:Float, z:Int):FunkinSprite
+  function popup(prefix:String, x:Float, y:Float, size:Float, layer:Int):FunkinSprite
   {
-    var sprite = hudSprite(prefix);
+    var sprite = popupPool[layer];
+    if (sprite == null)
+    {
+      sprite = FunkinSprite.createSparrow(0, 0, ATLAS);
+      sprite.scrollFactor.set(0, 0);
+      sprite.cameras = [play.camHUD];
+      sprite.zIndex = 10 + layer;
+      popupPool[layer] = sprite;
+      play.add(sprite);
+      play.refresh();
+    }
+    if (!sprite.animation.exists(prefix)) sprite.animation.addByPrefix(prefix, prefix, 24, false);
+    sprite.animation.play(prefix, true);
     sprite.scale.set(size, size);
     sprite.updateHitbox();
-    sprite.x = x;
-    sprite.y = y;
-    sprite.zIndex = z;
+    sprite.setPosition(x, y);
+    sprite.visible = true;
+    sprite.alpha = 1;
     popups.push(sprite);
     return sprite;
   }
@@ -798,17 +964,17 @@ class AnimaniaCore extends Module
     y = FlxMath.bound(y, 40, FlxG.height - 380);
 
     secondBlot = !secondBlot;
-    var blot = popup(secondBlot ? 'blot 2' : 'blot0', x - 3 * zoom, y + (secondBlot ? 3 : 18) * zoom, 0.6 * zoom, 10);
+    var blot = popup(secondBlot ? 'blot 2' : 'blot0', x - 3 * zoom, y + (secondBlot ? 3 : 18) * zoom, 0.6 * zoom, 0);
     blot.color = broke ? FlxColor.GRAY : blotColor(count);
 
-    var word = popup(rating + '0', x - 38 * zoom, y + 88 * zoom, 0.55 * zoom, 11);
+    var word = popup(rating + '0', x - 38 * zoom, y + 88 * zoom, 0.55 * zoom, 1);
     if (rating == 'good')
     {
       word.x += 10 * zoom;
       word.y += 10 * zoom;
     }
 
-    if (count >= 25) popup('combo0', x - 63 * zoom, y + 165 * zoom, 0.55 * zoom, 12);
+    if (count >= 25) popup('combo0', x - 63 * zoom, y + 165 * zoom, 0.55 * zoom, 2);
     if (count >= 15)
     {
       var text:String = StringTools.lpad('' + count, '0', 3);
@@ -819,7 +985,7 @@ class AnimaniaCore extends Module
       {
         // Every digit is a little bigger than the one before.
         var size:Float = 0.45 + i * 0.1;
-        var number = popup(NUMBERS[Std.parseInt(text.charAt(i))] + '0', left, top, size * zoom, 13 + i);
+        var number = popup(NUMBERS[Std.parseInt(text.charAt(i))] + '0', left, top, size * zoom, 3 + i);
         top += i == 0 ? -number.height / 2 * size : last - number.height / 1.725 * size;
         number.y = top;
         last = number.height / 2 * size;
@@ -837,20 +1003,14 @@ class AnimaniaCore extends Module
     {
       if (sprite != blot)
       {
-        if (broke) sprite.color = FlxColor.GRAY;
-        else if (perfect) sprite.color = FlxColor.interpolate(blot.color, FlxColor.WHITE, 0.75);
+        sprite.color = broke ? FlxColor.GRAY : (perfect ? FlxColor.interpolate(blot.color, FlxColor.WHITE, 0.75) : FlxColor.WHITE);
       }
-      sprite.acceleration.y = 650 * zoom;
-      sprite.velocity.y = -FlxG.random.int(160, 175) * zoom;
-      sprite.velocity.x = -FlxG.random.int(0, 10);
+      sprite.acceleration.set(0, 650 * zoom);
+      sprite.velocity.set(-FlxG.random.int(0, 10), -FlxG.random.int(160, 175) * zoom);
       sprite.angle = FlxG.random.int(-5, 5);
       sprite.angularVelocity = FlxG.random.int(-10, 10);
-      sprite.scrollFactor.set(0, 0);
-      sprite.cameras = [play.camHUD];
-      play.add(sprite);
       FlxTween.tween(sprite, {alpha: 0}, beat / 1.5, {ease: FlxEase.cubeOut, startDelay: beat * (broke ? 1.25 : 1)});
     }
-    play.refresh();
   }
 
   function blotColor(count:Int):Int
@@ -1026,9 +1186,11 @@ class AnimaniaCore extends Module
         line.x -= lineX[side];
         line.y -= lineY[side];
         line.alpha = 1;
-        line.setNoteSpacing(line.noteSpacingScale);
+        if (!calm) line.setNoteSpacing(line.noteSpacingScale);
       }
     }
+    touched = [false, false];
+    dirty = [true, true];
     mods = [];
     changes = [];
     arrowX = [[0, 0, 0, 0], [0, 0, 0, 0]];
@@ -1049,13 +1211,16 @@ class AnimaniaCore extends Module
   /** `side` is 0 for the player and 1 for the opponent; `lane` is -1 for all. */
   public function setMod(side:Int, name:String, value:Dynamic, ?lane:Int):Void
   {
+    if (calm && name != 'alpha' && name != 'laneAlpha') return;
     usesMods = true;
+    touched[side] = true;
     changes = changes.filter(function(c) { return !(c[0] == side && c[1] == name && (lane == null || c[2] == lane)); });
     writeMod(side, name, lane == null ? -1 : lane, value);
   }
 
   function writeMod(side:Int, name:String, lane:Int, value:Float):Void
   {
+    dirty[side] = true;
     if (name == 'laneY' || name == 'laneAlpha' || name == 'shake')
     {
       var list = mods[side].get(name);
@@ -1075,7 +1240,9 @@ class AnimaniaCore extends Module
   /** Changes an effect over time; `start` and `length` are in milliseconds of the song. */
   public function easeMod(side:Int, name:String, value:Float, start:Float, length:Float, ease:Dynamic, ?lane:Int):Void
   {
+    if (calm && name != 'alpha' && name != 'laneAlpha') return;
     usesMods = true;
+    touched[side] = true;
     var which:Int = lane == null ? -1 : lane;
     changes.push([side, name, which, null, value, start, Math.max(1, length), ease == null ? FlxEase.linear : ease]);
   }
@@ -1089,10 +1256,29 @@ class AnimaniaCore extends Module
     }
   }
 
+  // Which strumlines have effects at all, and which have new ones.
+  var touched:Array<Bool> = [false, false];
+  var dirty:Array<Bool> = [true, true];
+  var lastLineX:Array<Float> = [0, 0];
+
   function updateModchart():Void
   {
     if (!usesMods) return;
     var now:Float = Conductor.instance.songPosition;
+    if (changes.length > 0) runChanges(now);
+    skips = !skips;
+    for (side in 0...2)
+    {
+      if (!touched[side]) continue;
+      var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+      if (calm) fadeLine(side, line);
+      else
+        moveLine(side, line, now);
+    }
+  }
+
+  function runChanges(now:Float):Void
+  {
     var left:Array<Dynamic> = [];
     for (change in changes)
     {
@@ -1107,80 +1293,147 @@ class AnimaniaCore extends Module
       if (t < 1) left.push(change);
     }
     changes = left;
+  }
 
-    var time:Float = now * 0.001;
-    for (side in 0...2)
+  // Arrows that only fade.
+  function fadeLine(side:Int, line:Dynamic):Void
+  {
+    var m = mods[side];
+    var all:Float = m.get('alpha');
+    var lanes = m.get('laneAlpha');
+    var faded:Bool = all != 1 || lanes[0] != 1 || lanes[1] != 1 || lanes[2] != 1 || lanes[3] != 1;
+    if (!faded && !arrowFaded[side]) return;
+    for (lane in 0...4) line.getByIndex(lane).alpha = all * lanes[lane];
+    fadeNotes(line, all, lanes);
+    arrowFaded[side] = faded;
+  }
+
+  function fadeNotes(line:Dynamic, all:Float, lanes:Array<Float>):Void
+  {
+    for (note in line.notes.members) if (note != null && note.alive) note.alpha = all * lanes[note.direction % 4];
+    for (hold in line.holdNotes.members)
     {
-      var m = mods[side];
-      var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
-      line.x += m.get('xOffset') - lineX[side];
-      line.y += m.get('yOffset') - lineY[side];
-      lineX[side] = m.get('xOffset');
-      lineY[side] = m.get('yOffset');
+      if (hold != null && hold.alive && !hold.missedNote) hold.alpha = 0.8 * all * lanes[hold.noteDirection % 4];
+    }
+  }
 
+  var skips:Bool = false;
+
+  function moveLine(side:Int, line:Dynamic, now:Float):Void
+  {
+    var m = mods[side];
+    var tipsy:Float = m.get('tipsy');
+    var tipToe:Float = m.get('tipToe');
+    var shakes = m.get('shake');
+    var lively:Bool = tipsy != 0 || tipToe != 0 || shakes[0] != 0 || shakes[1] != 0 || shakes[2] != 0 || shakes[3] != 0;
+    var tan:Float = m.get('tanWave') * 46;
+    var bump:Float = m.get('bump') * 14;
+    var zigzag:Float = m.get('zigzag') * 112;
+    var swings:Bool = tan != 0 || bump != 0 || zigzag != 0;
+    var fresh:Bool = dirty[side] || line.x != lastLineX[side];
+    if (!fresh && !lively && !swings && !arrowFaded[side]) return;
+    dirty[side] = false;
+    var time:Float = now * 0.001;
+    var xs = arrowX[side];
+    var ys = arrowY[side];
+    var all:Float = m.get('alpha');
+    var lanes = m.get('laneAlpha');
+
+    if (fresh || lively)
+    {
+      var moveX:Float = m.get('xOffset');
+      var moveY:Float = m.get('yOffset');
+      if (moveX != lineX[side]) line.x += moveX - lineX[side];
+      if (moveY != lineY[side]) line.y += moveY - lineY[side];
+      lineX[side] = moveX;
+      lineY[side] = moveY;
       // Puts all arrows where they belong before anything is added.
       line.setNoteSpacing(line.noteSpacingScale);
-      var style:Float = line.noteStyle.getStrumlineScale() * line.strumlineScale.x;
+      var size:Float = line.noteStyle.getStrumlineScale() * line.strumlineScale.x * m.get('scale');
+      var laneY = m.get('laneY');
+      var faded:Bool = all != 1 || lanes[0] != 1 || lanes[1] != 1 || lanes[2] != 1 || lanes[3] != 1;
+      var far:Float = tipsy * m.get('tipsySize');
+      var speed:Float = time * 2.4 * m.get('tipsySpeed');
+      var toe:Float = tipToe * m.get('tipToeSize') * Math.sin(time * 3);
       for (lane in 0...4)
       {
         var arrow = line.getByIndex(lane);
         var x:Float = 0;
-        var y:Float = m.get('laneY')[lane];
-        if (m.get('tipsy') != 0) y += m.get('tipsy') * m.get('tipsySize') * Math.cos(time * 2.4 * m.get('tipsySpeed') + lane * 1.8);
-        if (m.get('tipToe') != 0) y += m.get('tipToe') * m.get('tipToeSize') * (lane % 2 == 0 ? 1 : -1) * Math.sin(time * 3);
-        if (m.get('shake')[lane] != 0)
+        var y:Float = laneY[lane];
+        if (far != 0) y += far * Math.cos(speed + lane * 1.8);
+        if (toe != 0) y += lane % 2 == 0 ? toe : -toe;
+        if (shakes[lane] != 0)
         {
-          x += FlxG.random.float(-20, 20) * m.get('shake')[lane];
-          y += FlxG.random.float(-20, 20) * m.get('shake')[lane];
+          x = FlxG.random.float(-20, 20) * shakes[lane];
+          y += FlxG.random.float(-20, 20) * shakes[lane];
         }
-        arrow.x += x;
-        arrow.y += y;
-        arrowX[side][lane] = x;
-        arrowY[side][lane] = y;
-        arrow.scale.set(style * m.get('scale'), style * m.get('scale'));
-        if (m.get('alpha') != 1 || m.get('laneAlpha')[lane] != 1 || arrowFaded[side]) arrow.alpha = m.get('alpha') * m.get('laneAlpha')[lane];
+        if (x != 0 || y != 0) arrow.setPosition(arrow.x + x, arrow.y + y);
+        xs[lane] = x;
+        ys[lane] = y;
+        arrow.scale.set(size, size);
+        if (faded || arrowFaded[side]) arrow.alpha = all * lanes[lane];
       }
-      arrowFaded[side] = m.get('alpha') != 1 || m.get('laneAlpha')[0] != 1 || m.get('laneAlpha')[3] != 1;
-
-      for (note in line.notes.members)
-      {
-        if (note == null || !note.alive) continue;
-        var lane:Int = note.direction % 4;
-        note.x = line.x + line.getXPos(lane) - (note.width - 104) / 2 - 2 + arrowX[side][lane] + wave(m, note.strumTime - now, time);
-        note.yOffset = arrowY[side][lane];
-        if (arrowFaded[side]) note.alpha = m.get('alpha') * m.get('laneAlpha')[lane];
-      }
-      for (hold in line.holdNotes.members)
-      {
-        if (hold == null || !hold.alive) continue;
-        var lane:Int = hold.noteDirection % 4;
-        var ahead:Float = Math.max(0, hold.strumTime - now);
-        hold.x = line.x + line.getXPos(lane) + 52 - hold.width / 2 + arrowX[side][lane] + wave(m, ahead, time);
-        hold.yOffset = arrowY[side][lane];
-        if (arrowFaded[side] && !hold.missedNote) hold.alpha = 0.8 * m.get('alpha') * m.get('laneAlpha')[lane];
-      }
+      arrowFaded[side] = faded;
     }
+    lastLineX[side] = line.x;
+
+    var base:Array<Float> = [];
+    for (lane in 0...4) base.push(line.x + line.getXPos(lane) + xs[lane]);
+    // In V-Slice's scripts `note.x = ` takes four times as long as `setPosition`, and a
+    // call of an own function as long as all of this. So it is written out, twice.
+    var raised:Bool = fresh || lively;
+    var plain:Bool = bump == 0 && zigzag == 0;
+    var turn:Float = time * 2;
+    var sight:Float = FlxG.height * 3 / Math.max(0.5, line.scrollSpeed);
+    var rest:Bool = skips;
+    var half:Float = -1;
+    for (note in line.notes.members)
+    {
+      if (note == null || !note.alive) continue;
+      // Not in sight yet, or so far off that every second picture is enough.
+      var ahead:Float = note.strumTime - now;
+      if (ahead > sight || (rest && ahead > 450)) continue;
+      if (half < 0) half = (note.width - 104) / 2 + 2;
+      var lane:Int = note.direction % 4;
+      if (!swings || ahead <= 0) note.setPosition(base[lane] - half, note.y);
+      else if (plain)
+        note.setPosition(base[lane] - half + (ahead < 400 ? tan * ahead / 400 : tan) * Math.sin(ahead * 0.0075 + turn), note.y);
+      else
+        note.setPosition(base[lane] - half + (ahead < 400 ? ahead / 400 : 1) * (tan * Math.sin(ahead * 0.0075 + turn)
+          + bump * Math.sin(ahead * 0.012) + zigzag * (Math.abs(((ahead / 300) % 2) - 1) * 2 - 1)), note.y);
+      if (raised) note.yOffset = ys[lane];
+    }
+    half = -1;
+    for (hold in line.holdNotes.members)
+    {
+      if (hold == null || !hold.alive) continue;
+      // Not in sight yet, or so far off that every second picture is enough.
+      var ahead:Float = hold.strumTime - now;
+      if (ahead > sight || (rest && ahead > 450)) continue;
+      if (half < 0) half = hold.width / 2 - 52;
+      var lane:Int = hold.noteDirection % 4;
+      if (!swings || ahead <= 0) hold.x = base[lane] - half;
+      else if (plain)
+        hold.x = base[lane] - half + (ahead < 400 ? tan * ahead / 400 : tan) * Math.sin(ahead * 0.0075 + turn);
+      else
+        hold.x = base[lane] - half + (ahead < 400 ? ahead / 400 : 1) * (tan * Math.sin(ahead * 0.0075 + turn)
+          + bump * Math.sin(ahead * 0.012) + zigzag * (Math.abs(((ahead / 300) % 2) - 1) * 2 - 1));
+      if (raised) hold.yOffset = ys[lane];
+    }
+    if (arrowFaded[side]) fadeNotes(line, all, lanes);
   }
 
   var arrowFaded:Array<Bool> = [false, false];
-
-  // How far a note that is `ahead` ms away swings to the side.
-  function wave(m:Dynamic, ahead:Float, time:Float):Float
-  {
-    var x:Float = 0;
-    if (ahead <= 0) return 0;
-    // The closer, the straighter, so that notes always meet their arrow.
-    var near:Float = Math.min(1, ahead / 400);
-    if (m.get('tanWave') != 0) x += m.get('tanWave') * 46 * Math.sin(ahead * 0.0075 + time * 2) * near;
-    if (m.get('bump') != 0) x += m.get('bump') * 14 * Math.sin(ahead * 0.012) * near;
-    if (m.get('zigzag') != 0) x += m.get('zigzag') * 112 * (Math.abs(((ahead / 300) % 2) - 1) * 2 - 1) * near;
-    return x;
-  }
 
   /** Moves a whole strumline by `x` and `y`, to this size and opacity. */
   public function tweenLine(side:Int, x:Float, y:Float, alpha:Float, size:Float, seconds:Float, ease:Dynamic):Void
   {
     var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
+    if (calm)
+    {
+      FlxTween.num(line.alpha, alpha, seconds, {ease: ease}, function(value) { line.alpha = value; });
+      return;
+    }
     FlxTween.tween(line, {x: line.x + x, y: line.y + y}, seconds, {ease: ease});
     FlxTween.num(line.alpha, alpha, seconds, {ease: ease}, function(value) { line.alpha = value; });
     var from:Float = line.strumlineScale.x;
@@ -1206,6 +1459,8 @@ class AnimaniaCore extends Module
 
   public function resizeLine(side:Int, size:Float):Void
   {
+    if (calm) return;
+    dirty[side] = true;
     var line = side == 0 ? play.playerStrumline : play.opponentStrumline;
     line.strumlineScale.set(size, size);
   }
@@ -1226,8 +1481,9 @@ class AnimaniaCore extends Module
     if (play.isPlayerDying && leaving) updateHud();
     if (play.isGamePaused || play.isPlayerDying) return;
     holdNotes(event.elapsed);
+    if (calm) keepCalm();
     // Fading in, the arrows go back to their usual place.
-    if (!usesMods && !bare && Conductor.instance.songPosition < 1000)
+    if (!usesMods && !bare && !isPhone() && Conductor.instance.songPosition < 1000)
     {
       for (line in [play.playerStrumline, play.opponentStrumline]) line.setNoteSpacing(line.noteSpacingScale);
     }

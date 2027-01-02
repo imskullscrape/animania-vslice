@@ -22,6 +22,14 @@ import funkin.play.song.Song;
 
 class AnimaniaBopeeboSong extends Song
 {
+  // The game is about to load it: the loading screen comes first.
+  override function cacheCharts(?force:Bool):Void
+  {
+    var menus = ModuleHandler.getModule('AnimaniaMenus');
+    if (menus != null) menus.scriptCall('songAsked', [this.id]);
+    super.cacheCharts(force == true);
+  }
+
   public function new()
   {
     super('animania-bopeebo');

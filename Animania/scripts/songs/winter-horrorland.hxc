@@ -22,6 +22,14 @@ import funkin.play.song.Song;
 
 class AnimaniaWinterHorrorlandSong extends Song
 {
+  // The game is about to load it: the loading screen comes first.
+  override function cacheCharts(?force:Bool):Void
+  {
+    var menus = ModuleHandler.getModule('AnimaniaMenus');
+    if (menus != null) menus.scriptCall('songAsked', [this.id]);
+    super.cacheCharts(force == true);
+  }
+
   public function new()
   {
     super('animania-winter-horrorland');
@@ -108,7 +116,7 @@ class AnimaniaWinterHorrorlandSong extends Song
   function startOver():Void
   {
     chroma = core().scriptCall('loadShader', ['chromaticAbberation']);
-    core().scriptCall('addShader', [chroma]);
+    core().scriptCall('addShader', [chroma, true]);
     setChroma(0, 0, null);
     for (sprite in [dark, tint, snowman, warning, snow]) FlxTween.cancelTweensOf(sprite);
     dark.alpha = 1;
@@ -270,9 +278,11 @@ class AnimaniaWinterHorrorlandSong extends Song
     {
       chromaNow = strength;
       chroma.setFloat('strength', strength);
+      core().scriptCall('wakeShader', [chroma, strength != 0]);
       return;
     }
-    chromaTween = FlxTween.num(chromaNow, strength, seconds, {ease: ease}, function(value)
+    core().scriptCall('wakeShader', [chroma, true]);
+    chromaTween = FlxTween.num(chromaNow, strength, seconds, {ease: ease, onComplete: function(_) { if (strength == 0) core().scriptCall('wakeShader', [chroma, false]); }}, function(value)
     {
       chromaNow = value;
       chroma.setFloat('strength', value);
@@ -287,7 +297,7 @@ class AnimaniaWinterHorrorlandSong extends Song
   function makeSnow():Void
   {
     snowShader = core().scriptCall('loadShader', ['redSnow']);
-    snowShader.setInt('iLayers', 30);
+    snowShader.setInt('iLayers', ModuleHandler.getModule('AnimaniaCore').scriptCall('isPhone', []) ? 10 : 30);
     snowShader.setFloat('iDepth', 0.3);
     snow = new FunkinSprite().makeSolidColor(FlxG.width * 4, FlxG.height * 4, 0xFFFFFFFF);
     snow.scrollFactor.set(1.5, 1.5);
